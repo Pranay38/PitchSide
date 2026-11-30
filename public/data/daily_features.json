@@ -1,29 +1,33 @@
 {
-  "lastUpdated": "2026-11-29T13:55:55.498727",
+  "lastUpdated": "2026-11-30T16:30:53.120217",
   "onThisDay": {
     "year": "2026",
     "event": "A quiet day in football history, but the beautiful game continues on pitches worldwide."
   },
   "rumorMill": {
-    "text": "Chelsea eye Estevao swap with Barca - Sunday's gossip",
+    "text": "Richarlison on Man Utd's radar for January - Monday's gossip",
     "sentimentScore": 41
   },
   "managerPressure": [
     {
-      "name": "Matthias Jaissle (NEW)",
-      "pressureScore": 98
+      "name": "Andoni Iraola (LIV)",
+      "pressureScore": 85
     },
     {
-      "name": "Mauricio Pochettino (MUN)",
-      "pressureScore": 90
+      "name": "Keith Andrews (BRE)",
+      "pressureScore": 84
     },
     {
-      "name": "R\u00e9gis Le Bris (SUN)",
-      "pressureScore": 86
+      "name": "David Moyes (EVE)",
+      "pressureScore": 78
     },
     {
-      "name": "Mikel Arteta (ARS)",
-      "pressureScore": 70
+      "name": "Enzo Maresca (MCI)",
+      "pressureScore": 77
+    },
+    {
+      "name": "Roberto De Zerbi (TOT)",
+      "pressureScore": 75
     }
   ]
 }
