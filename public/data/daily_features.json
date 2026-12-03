@@ -1,33 +1,33 @@
 {
-  "lastUpdated": "2026-12-01T23:25:01.278099",
+  "lastUpdated": "2026-12-03T04:32:45.659188",
   "onThisDay": {
     "year": "2026",
     "event": "A quiet day in football history, but the beautiful game continues on pitches worldwide."
   },
   "rumorMill": {
-    "text": "Bayern still want Ngumoha deal - Wednesday's gossip",
-    "sentimentScore": 44
+    "text": "Liverpool offer Mac Allister new deal - Thursday's gossip",
+    "sentimentScore": 41
   },
   "managerPressure": [
     {
-      "name": "Xabi Alonso (CHE)",
+      "name": "Fabian H\u00fcrzeler (BHA)",
       "pressureScore": 89
     },
     {
-      "name": "Gary O'Neil (IPS)",
+      "name": "Roberto De Zerbi (TOT)",
       "pressureScore": 79
     },
     {
-      "name": "Marco Rose (BOU)",
-      "pressureScore": 75
+      "name": "Xabi Alonso (CHE)",
+      "pressureScore": 69
     },
     {
-      "name": "Andoni Iraola (LIV)",
-      "pressureScore": 66
+      "name": "Mauricio Pochettino (MUN)",
+      "pressureScore": 65
     },
     {
-      "name": "Fabian H\u00fcrzeler (BHA)",
-      "pressureScore": 64
+      "name": "Enzo Maresca (MCI)",
+      "pressureScore": 61
     }
   ]
 }
