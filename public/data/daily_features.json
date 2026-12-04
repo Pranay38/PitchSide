@@ -1,33 +1,33 @@
 {
-  "lastUpdated": "2026-12-03T04:32:45.659188",
+  "lastUpdated": "2026-12-04T05:41:47.426017",
   "onThisDay": {
     "year": "2026",
     "event": "A quiet day in football history, but the beautiful game continues on pitches worldwide."
   },
   "rumorMill": {
-    "text": "Liverpool offer Mac Allister new deal - Thursday's gossip",
-    "sentimentScore": 41
+    "text": "Endrick asks to leave Real Madrid  - Friday's gossip",
+    "sentimentScore": 38
   },
   "managerPressure": [
     {
-      "name": "Fabian H\u00fcrzeler (BHA)",
-      "pressureScore": 89
+      "name": "Keith Andrews (BRE)",
+      "pressureScore": 83
     },
     {
-      "name": "Roberto De Zerbi (TOT)",
-      "pressureScore": 79
+      "name": "David Moyes (EVE)",
+      "pressureScore": 80
     },
     {
-      "name": "Xabi Alonso (CHE)",
-      "pressureScore": 69
+      "name": "\u00c1lvaro Arbeloa (FUL)",
+      "pressureScore": 76
     },
     {
-      "name": "Mauricio Pochettino (MUN)",
-      "pressureScore": 65
+      "name": "Frank Lampard (COV)",
+      "pressureScore": 67
     },
     {
       "name": "Enzo Maresca (MCI)",
-      "pressureScore": 61
+      "pressureScore": 65
     }
   ]
 }
