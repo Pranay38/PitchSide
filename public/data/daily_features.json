@@ -1,33 +1,33 @@
 {
-  "lastUpdated": "2026-12-04T05:41:47.426017",
+  "lastUpdated": "2026-12-05T13:58:24.580592",
   "onThisDay": {
     "year": "2026",
     "event": "A quiet day in football history, but the beautiful game continues on pitches worldwide."
   },
   "rumorMill": {
-    "text": "Endrick asks to leave Real Madrid  - Friday's gossip",
-    "sentimentScore": 38
+    "text": "European giants eye Donnarumma - Saturday's gossip",
+    "sentimentScore": 41
   },
   "managerPressure": [
     {
-      "name": "Keith Andrews (BRE)",
-      "pressureScore": 83
+      "name": "Oliver Glasner (NFO)",
+      "pressureScore": 95
     },
     {
-      "name": "David Moyes (EVE)",
-      "pressureScore": 80
+      "name": "Fabian H\u00fcrzeler (BHA)",
+      "pressureScore": 92
     },
     {
-      "name": "\u00c1lvaro Arbeloa (FUL)",
-      "pressureScore": 76
+      "name": "Roberto De Zerbi (TOT)",
+      "pressureScore": 87
     },
     {
-      "name": "Frank Lampard (COV)",
-      "pressureScore": 67
+      "name": "Xabi Alonso (CHE)",
+      "pressureScore": 73
     },
     {
-      "name": "Enzo Maresca (MCI)",
-      "pressureScore": 65
+      "name": "Marco Rose (BOU)",
+      "pressureScore": 61
     }
   ]
 }
