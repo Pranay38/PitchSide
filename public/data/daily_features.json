@@ -1,29 +1,33 @@
 {
-  "lastUpdated": "2026-12-07T16:36:41.347207",
+  "lastUpdated": "2026-12-08T16:10:27.504479",
   "onThisDay": {
     "year": "2026",
     "event": "A quiet day in football history, but the beautiful game continues on pitches worldwide."
   },
   "rumorMill": {
-    "text": "Kroupi on Arsenal's radar - Monday's gossip",
-    "sentimentScore": 41
+    "text": "Haaland wants to join Barcelona - Tuesday's gossip",
+    "sentimentScore": 56
   },
   "managerPressure": [
     {
-      "name": "R\u00e9gis Le Bris (SUN)",
-      "pressureScore": 80
+      "name": "Thomas Frank (CRY)",
+      "pressureScore": 93
     },
     {
-      "name": "Mikel Arteta (ARS)",
-      "pressureScore": 77
+      "name": "Roberto De Zerbi (TOT)",
+      "pressureScore": 79
     },
     {
-      "name": "Fabian H\u00fcrzeler (BHA)",
-      "pressureScore": 75
+      "name": "Unai Emery (AVL)",
+      "pressureScore": 76
     },
     {
-      "name": "Keith Andrews (BRE)",
-      "pressureScore": 64
+      "name": "Mauricio Pochettino (MUN)",
+      "pressureScore": 68
+    },
+    {
+      "name": "\u00c1lvaro Arbeloa (FUL)",
+      "pressureScore": 67
     }
   ]
 }
