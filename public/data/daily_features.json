@@ -1,33 +1,25 @@
 {
-  "lastUpdated": "2026-12-08T16:10:27.504479",
+  "lastUpdated": "2026-12-09T18:39:29.068367",
   "onThisDay": {
     "year": "2026",
     "event": "A quiet day in football history, but the beautiful game continues on pitches worldwide."
   },
   "rumorMill": {
-    "text": "Haaland wants to join Barcelona - Tuesday's gossip",
-    "sentimentScore": 56
+    "text": "Man Utd keen on Spurs' Udogie - Wednesday's gossip",
+    "sentimentScore": 60
   },
   "managerPressure": [
     {
-      "name": "Thomas Frank (CRY)",
+      "name": "Xabi Alonso (CHE)",
       "pressureScore": 93
     },
     {
       "name": "Roberto De Zerbi (TOT)",
-      "pressureScore": 79
-    },
-    {
-      "name": "Unai Emery (AVL)",
-      "pressureScore": 76
-    },
-    {
-      "name": "Mauricio Pochettino (MUN)",
       "pressureScore": 68
     },
     {
-      "name": "\u00c1lvaro Arbeloa (FUL)",
-      "pressureScore": 67
+      "name": "Frank Lampard (COV)",
+      "pressureScore": 66
     }
   ]
 }
