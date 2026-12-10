@@ -1,25 +1,29 @@
 {
-  "lastUpdated": "2026-12-09T18:39:29.068367",
+  "lastUpdated": "2026-12-10T20:31:24.731635",
   "onThisDay": {
     "year": "2026",
     "event": "A quiet day in football history, but the beautiful game continues on pitches worldwide."
   },
   "rumorMill": {
-    "text": "Man Utd keen on Spurs' Udogie - Wednesday's gossip",
-    "sentimentScore": 60
+    "text": "Arsenal end pursuit of Vinicius Jr - Thursday gossip",
+    "sentimentScore": 41
   },
   "managerPressure": [
     {
-      "name": "Xabi Alonso (CHE)",
+      "name": "Mikel Arteta (ARS)",
       "pressureScore": 93
     },
     {
-      "name": "Roberto De Zerbi (TOT)",
-      "pressureScore": 68
+      "name": "Enzo Maresca (MCI)",
+      "pressureScore": 87
     },
     {
-      "name": "Frank Lampard (COV)",
-      "pressureScore": 66
+      "name": "Fabian H\u00fcrzeler (BHA)",
+      "pressureScore": 81
+    },
+    {
+      "name": "Matthias Jaissle (NEW)",
+      "pressureScore": 69
     }
   ]
 }
