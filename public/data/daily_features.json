@@ -1,29 +1,29 @@
 {
-  "lastUpdated": "2026-12-10T20:31:24.731635",
+  "lastUpdated": "2026-12-11T21:40:15.474969",
   "onThisDay": {
     "year": "2026",
     "event": "A quiet day in football history, but the beautiful game continues on pitches worldwide."
   },
   "rumorMill": {
-    "text": "Arsenal end pursuit of Vinicius Jr - Thursday gossip",
+    "text": "Chelsea in race for Nusa - Friday's gossip",
     "sentimentScore": 41
   },
   "managerPressure": [
     {
-      "name": "Mikel Arteta (ARS)",
-      "pressureScore": 93
-    },
-    {
-      "name": "Enzo Maresca (MCI)",
-      "pressureScore": 87
-    },
-    {
-      "name": "Fabian H\u00fcrzeler (BHA)",
+      "name": "Daniel Farke (LEE)",
       "pressureScore": 81
     },
     {
-      "name": "Matthias Jaissle (NEW)",
-      "pressureScore": 69
+      "name": "R\u00e9gis Le Bris (SUN)",
+      "pressureScore": 76
+    },
+    {
+      "name": "Keith Andrews (BRE)",
+      "pressureScore": 73
+    },
+    {
+      "name": "Andoni Iraola (LIV)",
+      "pressureScore": 72
     }
   ]
 }
