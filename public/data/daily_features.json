@@ -1,33 +1,25 @@
 {
-  "lastUpdated": "2026-12-12T20:21:51.542432",
+  "lastUpdated": "2026-12-13T19:41:23.732874",
   "onThisDay": {
     "year": "2026",
     "event": "A quiet day in football history, but the beautiful game continues on pitches worldwide."
   },
   "rumorMill": {
-    "text": "Man City & Liverpool eye Kayode - Saturday's gossip",
+    "text": "Verbruggen on Man Utd radar - Sunday's gossip",
     "sentimentScore": 41
   },
   "managerPressure": [
     {
-      "name": "R\u00e9gis Le Bris (SUN)",
+      "name": "Fabian H\u00fcrzeler (BHA)",
       "pressureScore": 98
     },
     {
-      "name": "Marco Rose (BOU)",
-      "pressureScore": 98
+      "name": "Roberto De Zerbi (TOT)",
+      "pressureScore": 89
     },
     {
-      "name": "\u00c1lvaro Arbeloa (FUL)",
-      "pressureScore": 81
-    },
-    {
-      "name": "Mauricio Pochettino (MUN)",
-      "pressureScore": 72
-    },
-    {
-      "name": "Gary O'Neil (IPS)",
-      "pressureScore": 65
+      "name": "Sergej Jakirovi\u0107 (HUL)",
+      "pressureScore": 78
     }
   ]
 }
