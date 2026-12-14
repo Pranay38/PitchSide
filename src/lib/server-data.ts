@@ -4,7 +4,7 @@
  * They should NEVER be imported from client components.
  */
 import { MongoClient, Db, MongoClientOptions } from "mongodb";
-import { withCoverUrl } from "../../server/lib/mediaUrls";
+import { findListWithCoverRefs, withCoverUrl } from "../../server/lib/mediaUrls";
 
 const MONGODB_URI = process.env.MONGODB_URI || "";
 const MONGODB_DB = process.env.MONGODB_DB || "pitchside";
@@ -94,14 +94,7 @@ export async function getPublishedPostsServer() {
       ]
     };
 
-    const posts = await collection.find(query, {
-      projection: {
-        content: 0,
-        html: 0,
-        blocks: 0,
-        richBlocks: 0
-      }
-    }).sort({ _id: -1 }).toArray();
+    const posts = await findListWithCoverRefs(collection, query, ["content", "html", "blocks", "richBlocks"]);
 
     // List views get cover URLs instead of multi-megabyte inline images.
     return posts.map((post) => withCoverUrl("post", sanitizePost(post)));
@@ -138,15 +131,12 @@ export async function getStoriesServer() {
   try {
     const { db } = await connectToDatabase();
     const collection = db.collection("stories");
-    const stories = await collection.find({ isDraft: { $ne: true } }, {
-      projection: {
-        content: 0,
-        html: 0,
-        blocks: 0,
-        richBlocks: 0,
-        chapters: 0,
-      }
-    }).sort({ publishedAt: -1, updatedAt: -1, _id: -1 }).toArray();
+    const stories = await findListWithCoverRefs(
+      collection,
+      { isDraft: { $ne: true } },
+      ["content", "html", "blocks", "richBlocks", "chapters"],
+      { publishedAt: -1, updatedAt: -1, _id: -1 },
+    );
     return stories.map((story) => withCoverUrl("story", sanitizePost(story)));
   } catch (error) {
     logServerDataError("getStoriesServer", error);

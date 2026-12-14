@@ -1,7 +1,7 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { applyCors, checkRateLimit, requireAuth, hasAdminAuth } from "../../server/utils/security";
 import { ObjectId } from "mongodb";
-import { withCoverUrl } from "../../server/lib/mediaUrls";
+import { findListWithCoverRefs, withCoverUrl } from "../../server/lib/mediaUrls";
 import { randomBytes } from "crypto";
 import { connectToDatabase } from "../../_api/_db";
 import { isPostLive, notifySubscribersAboutPost } from "../../server/lib/postNotifications";
@@ -98,7 +98,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
             const findOptions = summaryOnly
                 ? { projection: { content: 0, html: 0, blocks: 0, richBlocks: 0 } }
                 : {};
-            let posts = await collection.find({}, findOptions).sort({ _id: -1 }).toArray();
+            // Summaries get a short cover reference from the database instead of the
+            // full inline image, so this query stays small.
+            let posts = summaryOnly
+                ? await findListWithCoverRefs(collection, {}, ["content", "html", "blocks", "richBlocks"])
+                : await collection.find({}, findOptions).sort({ _id: -1 }).toArray();
 
             // If empty, seed with defaults
             if (posts.length === 0 && defaultPosts.length > 0) {
