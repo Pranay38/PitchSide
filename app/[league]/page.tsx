@@ -2,12 +2,22 @@ import { Metadata } from "next";
 import Link from "next/link";
 import { Header } from "@/app/components/Header";
 import { Footer } from "@/app/components/Footer";
-import { getLeagueData, getAllPlayers } from "@/app/lib/data-fetcher";
+import { getLeagueData } from "@/app/lib/data-fetcher";
 import { getPublishedPostsServer } from "@/lib/server-data";
-import fs from "fs";
-import path from "path";
+import {
+  LEAGUE_COMPETITIONS,
+  MATCH_WINDOW_DAYS,
+  TOP_SCORERS_LIMIT,
+  getMatches,
+  getStandings,
+  getTopScorers,
+  splitMatches,
+} from "@/app/lib/footballData";
+import { DataCredit, FixtureList, ScorerList, StandingsTable, liveLabel } from "@/app/components/LiveFootball";
+import { SectionMarker } from "@/app/components/SectionMarker";
+import { ArticleCard } from "@/app/components/ui/blog-post-card";
 
-export const revalidate = 3600; // ISR 1 hour
+export const revalidate = 900; // live table, scorers and fixtures refresh every 15 minutes
 
 export async function generateMetadata({ params }: { params: Promise<{ league: string }> }): Promise<Metadata> {
   const { league: slug } = await params;
@@ -30,15 +40,15 @@ export default async function LeagueHubPage({ params }: { params: Promise<{ leag
   
   if (!leagueData) {
     return (
-      <main className="min-h-screen bg-zinc-950 text-white font-outfit selection:bg-[#16A34A] selection:text-black">
+      <div className="page-atmosphere min-h-screen">
         <Header />
-        <div className="max-w-4xl mx-auto px-4 py-24 text-center">
-          <h1 className="text-4xl font-black uppercase tracking-tighter mb-4">League Not Found</h1>
-          <p className="text-zinc-500">We couldn't find data for this league.</p>
-          <Link href="/" className="mt-8 inline-block text-[#16A34A] font-bold uppercase hover:underline">Return Home</Link>
-        </div>
+        <main className="mx-auto max-w-3xl px-4 py-24 text-center">
+          <h1 className="font-headline text-4xl font-bold tracking-tight text-foreground">League not found</h1>
+          <p className="mt-3 text-muted-foreground">We couldn&apos;t find that league.</p>
+          <Link href="/" className="mt-8 inline-block text-sm font-bold text-primary">Return home</Link>
+        </main>
         <Footer />
-      </main>
+      </div>
     );
   }
 
@@ -48,22 +58,18 @@ export default async function LeagueHubPage({ params }: { params: Promise<{ leag
     post.tags?.some((tag: string) => tag.toLowerCase() === leagueData.name.toLowerCase())
   ).slice(0, 6);
 
-  // Fetch players in this league
-  const allPlayers = await getAllPlayers();
-  const leaguePlayers = allPlayers.filter((p: any) => p.league === leagueData.name).slice(0, 12);
-
-  // Fetch managers in this league
-  let leagueManagers: any[] = [];
-  try {
-    const managersPath = path.join(process.cwd(), 'data', 'manager_pressure.json');
-    if (fs.existsSync(managersPath)) {
-      const allManagers = JSON.parse(fs.readFileSync(managersPath, 'utf-8'));
-      leagueManagers = allManagers.filter((m: any) => m.league === leagueData.name);
-    }
-  } catch (e) {}
+  const competition = LEAGUE_COMPETITIONS[slug];
+  const [standings, scorers, matches] = competition
+    ? await Promise.all([
+        getStandings(competition),
+        getTopScorers(competition, TOP_SCORERS_LIMIT),
+        getMatches(competition, MATCH_WINDOW_DAYS, MATCH_WINDOW_DAYS),
+      ])
+    : [null, null, null];
+  const { results, upcoming } = splitMatches(matches || []);
 
   return (
-    <main className="min-h-screen bg-zinc-950 font-outfit selection:bg-[#16A34A] selection:text-black">
+    <div className="page-atmosphere min-h-screen">
       <Header />
 
       <script
@@ -97,135 +103,84 @@ export default async function LeagueHubPage({ params }: { params: Promise<{ leag
         }}
       />
 
-      <article className="max-w-6xl mx-auto px-4 py-12">
-        <nav className="flex items-center space-x-2 text-zinc-400 text-xs font-black uppercase tracking-widest mb-12">
-          <Link href="/" className="hover:text-white transition-colors">Home</Link>
-          <span>/</span>
-          <span className="text-[#16A34A]">{leagueData.name}</span>
+      <main className="mx-auto w-full max-w-7xl px-4 py-10 lg:px-6">
+        <nav aria-label="Breadcrumb" className="dateline mb-10 flex items-center gap-2">
+          <Link href="/" className="hover:text-foreground transition-colors">Home</Link>
+          <span aria-hidden>/</span>
+          <span className="text-foreground">{leagueData.name}</span>
         </nav>
 
-        <header className="mb-16 border-b-4 border-zinc-800 pb-8">
-          <h1 className="text-5xl md:text-7xl font-black text-white uppercase tracking-tighter leading-none mb-4">
+        <header className="mb-14 max-w-3xl">
+          <p className="kicker mb-3">{leagueData.country}</p>
+          <h1 className="font-headline text-5xl font-bold leading-[1.02] tracking-[-0.03em] text-foreground sm:text-6xl">
             {leagueData.name}
           </h1>
-          <p className="text-zinc-400 text-lg md:text-xl font-medium max-w-3xl leading-relaxed">
-            {leagueData.description}
-          </p>
+          <p className="mt-4 text-lg leading-relaxed text-muted-foreground">{leagueData.description}</p>
         </header>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-12">
-          <div className="lg:col-span-2 space-y-16">
-            {/* Articles Section */}
-            <section>
-              <div className="flex justify-between items-end border-b-2 border-zinc-800 pb-2 mb-6">
-                <h2 className="text-3xl font-black text-white uppercase tracking-tighter">
-                  Latest Tactical Intel
-                </h2>
-              </div>
-              
-              {leaguePosts.length > 0 ? (
-                <div className="space-y-6">
+        <div className="grid gap-14 lg:grid-cols-[1fr_22rem]">
+          <div className="min-w-0 space-y-20">
+            {(results.length > 0 || upcoming.length > 0) && (
+              <section aria-label="Results and fixtures">
+                <SectionMarker minute="Live" label="Results and fixtures" />
+                <div className="grid gap-10 xl:grid-cols-2">
+                  {results.length > 0 && (
+                    <div>
+                      <h2 className={`${liveLabel} mb-3`}>Latest results</h2>
+                      <FixtureList matches={results.slice(0, 8)} />
+                    </div>
+                  )}
+                  {upcoming.length > 0 && (
+                    <div>
+                      <h2 className={`${liveLabel} mb-3`}>Next up · UK time</h2>
+                      <FixtureList matches={upcoming.slice(0, 8)} />
+                    </div>
+                  )}
+                </div>
+              </section>
+            )}
+
+            {scorers && (
+              <section aria-label="Top scorers">
+                <SectionMarker minute="Live" label="Golden Boot race" />
+                <ScorerList scorers={scorers} />
+              </section>
+            )}
+
+            {leaguePosts.length > 0 && (
+              <section aria-label={`${leagueData.name} analysis`}>
+                <SectionMarker minute="Read" label={`Our ${leagueData.name} analysis`} />
+                <div className="grid gap-6 md:grid-cols-2">
                   {leaguePosts.map((post: any) => (
-                    <Link href={`/p/${post.slug || post.id}`} key={post.id} className="block group">
-                      <div className="bg-zinc-900 border border-zinc-800 p-6 group-hover:border-[#16A34A] transition-colors">
-                        <div className="text-[#16A34A] text-xs font-black uppercase tracking-widest mb-2">
-                          {post.category || 'Analysis'}
-                        </div>
-                        <h3 className="text-2xl font-black text-white uppercase tracking-tight group-hover:text-[#16A34A] transition-colors mb-3">
-                          {post.title}
-                        </h3>
-                        <p className="text-zinc-400 line-clamp-2">
-                          {post.excerpt}
-                        </p>
-                      </div>
+                    <Link key={post.id} href={`/post/${post.slug || post.id}`} className="block h-full">
+                      <ArticleCard
+                        headline={post.title}
+                        excerpt={post.excerpt}
+                        cover={post.coverImage}
+                        tag={post.club}
+                        readingTime={post.readTime}
+                        publishedAt={post.publishAt || post.date}
+                        className="h-full"
+                      />
                     </Link>
                   ))}
                 </div>
-              ) : (
-                <div className="bg-zinc-900 border-2 border-dashed border-zinc-800 p-8 text-center">
-                  <p className="text-zinc-500 font-bold uppercase tracking-widest">No recent articles found.</p>
-                </div>
-              )}
-            </section>
-
-            {/* Players Spotlight */}
-            <section>
-              <div className="flex justify-between items-end border-b-2 border-zinc-800 pb-2 mb-6">
-                <h2 className="text-3xl font-black text-white uppercase tracking-tighter">
-                  Players to Watch
-                </h2>
-                <Link href="/players" className="text-[#16A34A] text-sm font-black uppercase tracking-widest hover:underline">
-                  View All →
-                </Link>
-              </div>
-              <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                {leaguePlayers.map((player: any) => (
-                  <Link href={`/players/${player.slug}`} key={player.slug} className="group block">
-                    <div className="bg-zinc-900 border border-zinc-800 p-4 group-hover:bg-[#16A34A]/5 transition-colors h-full flex flex-col justify-between">
-                      <div>
-                        <h4 className="text-white font-black uppercase group-hover:text-[#16A34A] transition-colors">
-                          {player.name}
-                        </h4>
-                        <p className="text-zinc-500 text-xs font-bold uppercase">{player.team}</p>
-                      </div>
-                      <div className="mt-4 flex justify-between items-end">
-                        <span className="text-xs text-zinc-400 uppercase font-black">{player.position}</span>
-                        <span className="text-[#16A34A] font-mono font-bold text-sm bg-zinc-950 px-2 py-1">{player.seasonStats.rating}</span>
-                      </div>
-                    </div>
-                  </Link>
-                ))}
-              </div>
-            </section>
+              </section>
+            )}
           </div>
 
-          {/* Sidebar */}
-          <aside className="space-y-12">
-            {/* Manager Pressure Widget */}
-            <div className="bg-zinc-900 border-2 border-zinc-800 p-6">
-              <h3 className="text-xl font-black text-white uppercase tracking-tighter mb-6 flex items-center gap-2">
-                Manager Hot Seat
-              </h3>
-              <div className="space-y-4">
-                {leagueManagers.sort((a, b) => b.pressureScore - a.pressureScore).slice(0, 5).map((manager: any) => (
-                  <Link href={`/managers/${manager.slug}`} key={manager.slug} className="flex items-center justify-between group">
-                    <div>
-                      <div className="text-white font-black uppercase group-hover:text-[#16A34A] transition-colors text-sm">
-                        {manager.name}
-                      </div>
-                      <div className="text-zinc-500 text-xs font-bold uppercase">{manager.club}</div>
-                    </div>
-                    <div className={`font-mono font-black ${manager.pressureScore > 75 ? 'text-red-500' : manager.pressureScore > 50 ? 'text-yellow-400' : 'text-[#16A34A]'}`}>
-                      {manager.pressureScore}%
-                    </div>
-                  </Link>
-                ))}
-              </div>
-            </div>
-
-            {/* Club Hubs Index */}
-            <div className="bg-[#16A34A]/5 border-2 border-[#16A34A]/20 p-6">
-              <h3 className="text-xl font-black text-[#16A34A] uppercase tracking-tighter mb-4">
-                Club Hubs
-              </h3>
-              <p className="text-zinc-400 text-sm mb-6">Access deep tactical analysis for every team.</p>
-              <div className="grid grid-cols-2 gap-2">
-                {Array.from(new Set(leaguePlayers.map((p: any) => p.team))).map((team: any) => (
-                  <Link 
-                    key={team} 
-                    href={`/club/${team.toLowerCase().replace(/ /g, '-')}`}
-                    className="text-zinc-300 hover:text-[#16A34A] text-xs font-black uppercase truncate transition-colors"
-                  >
-                    {team}
-                  </Link>
-                ))}
-              </div>
-            </div>
+          <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">
+            {standings ? (
+              <StandingsTable rows={standings} caption="Table" />
+            ) : (
+              <p className="text-sm text-muted-foreground">The live table is unavailable right now.</p>
+            )}
+            <DataCredit />
           </aside>
         </div>
-      </article>
+      </main>
 
       <Footer />
-    </main>
+    </div>
   );
 }
