@@ -4,7 +4,7 @@ import { useState, useRef, Dispatch, SetStateAction } from "react";
 import { Plus, Eye, Edit3, Trash2, Send, Image as ImageIcon, Download, Upload } from "lucide-react";
 import { toast } from "sonner";
 import type { BlogPost } from "../../data/posts";
-import { exportPostsAsJSON, importPostsFromJSON, updatePostAsync } from "../../lib/postStorage";
+import { exportPostsAsJSON, getPostByIdAsync, importPostsFromJSON, updatePostAsync } from "../../lib/postStorage";
 import { Switch } from "../ui/switch";
 
 interface AdminPostsTabProps {
@@ -201,9 +201,15 @@ export function AdminPostsTab({
                                 <button onClick={() => notifySubscribers(post)} disabled={notifyingPostId === post.id || post.isDraft} className={`p-2 rounded-lg ${post.isDraft ? 'opacity-50 cursor-not-allowed text-gray-400' : 'hover:bg-green-50 dark:hover:bg-green-900/20 text-[#64748B] dark:text-gray-400 hover:text-[#16A34A] transition-colors'}`} title="Notify Subscribers">
                                     <Send className={`w-4 h-4 ${notifyingPostId === post.id ? 'animate-pulse' : ''}`} />
                                 </button>
-                                <button onClick={() => {
-                                    setTargetCarouselText(post.content);
-                                    setActiveTab("carousel-generator");
+                                <button onClick={async () => {
+                                    // The list holds summaries; fetch the body first.
+                                    try {
+                                        const fullPost = await getPostByIdAsync(post.id);
+                                        setTargetCarouselText(fullPost?.content || "");
+                                        setActiveTab("carousel-generator");
+                                    } catch {
+                                        toast.error("Could not load this post.");
+                                    }
                                 }} className="p-2 rounded-lg hover:bg-green-50 dark:hover:bg-green-900/20 text-[#64748B] dark:text-gray-400 hover:text-green-600 transition-colors" title="Create Carousel">
                                     <ImageIcon className="w-4 h-4" />
                                 </button>

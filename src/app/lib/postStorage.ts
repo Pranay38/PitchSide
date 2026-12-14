@@ -106,7 +106,10 @@ function normalizePostRecord(raw: unknown): unknown {
 export async function getAllPostsAsync(): Promise<BlogPost[]> {
   try {
     const token = getAuthToken();
-    const res = await fetch(`${API_BASE}/posts`, {
+    // Summaries (no article bodies, cover images as short URLs) with drafts
+    // included for admins. The full list grew past the serverless limit, so the
+    // admin now loads a post's body only when it is opened (getPostByIdAsync).
+    const res = await fetch(`${API_BASE}/posts?summary=1&drafts=1`, {
       headers: token ? { Authorization: `Bearer ${token}` } : undefined,
     });
     if (res.ok) {
@@ -320,9 +323,19 @@ export function getPostById(id: string): BlogPost | undefined {
   return getAllPostsLocal().find((p) => p.id === id);
 }
 
+/**
+ * Get one full post (including its body) from the API. Admins also receive drafts.
+ */
 export async function getPostByIdAsync(id: string): Promise<BlogPost | undefined> {
-  const posts = await getAllPostsAsync();
-  return posts.find((p) => p.id === id);
+  const token = getAuthToken();
+  const res = await fetch(`${API_BASE}/posts?id=${encodeURIComponent(id)}`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+  });
+  if (res.status === 404) return undefined;
+  if (!res.ok) throw new Error(await getApiErrorMessage(res, "Could not load this post."));
+  const parsed = BlogPostSchema.safeParse(normalizePostRecord(await res.json()));
+  if (!parsed.success) throw new Error("This post's data could not be read.");
+  return parsed.data as BlogPost;
 }
 
 // ──────────────────────────────────────────

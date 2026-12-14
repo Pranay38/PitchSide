@@ -92,9 +92,22 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
                 return res.status(200).json(sanitizePostResponse(draft));
             }
 
+            // One full post by id: the admin editor loads a post's body only
+            // when it is opened, instead of downloading every post up front.
+            const singleId = typeof req.query.id === "string" ? req.query.id.trim() : "";
+            if (singleId) {
+                const post = await collection.findOne(buildIdFilter(singleId));
+                const visible = post && (await hasAdminAuth(req) || (!post.isDraft && (!post.publishAt || new Date(post.publishAt) <= new Date())));
+                if (!visible) return res.status(404).json({ error: "Post not found" });
+                res.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
+                return res.status(200).json(sanitizePostResponse(post));
+            }
+
             // Listing cards need metadata, not every article body. Keep this
             // response below the serverless response limit as the archive grows.
             const summaryOnly = req.query.summary === "1";
+            // The admin list asks for summaries with drafts included.
+            const includeDrafts = summaryOnly && req.query.drafts === "1" && (await hasAdminAuth(req));
             const findOptions = summaryOnly
                 ? { projection: { content: 0, html: 0, blocks: 0, richBlocks: 0 } }
                 : {};
@@ -119,7 +132,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
             // Admin-authenticated requests can see everything. Public requests
             // should not receive drafts or future-scheduled posts.
-            const isAdmin = !summaryOnly && (await hasAdminAuth(req));
+            const isAdmin = includeDrafts || (!summaryOnly && (await hasAdminAuth(req)));
             if (!isAdmin) {
                 const now = new Date();
                 result = result.filter((p: any) => {
