@@ -14,6 +14,7 @@ import { ArticleCard } from "../components/ui/blog-post-card";
 import { QuickTakesSection } from "../components/QuickTakesSection";
 import { InlineNewsletterCard } from "../components/InlineNewsletterCard";
 import { PageState } from "../components/PageState";
+import { MatchdayLiveStrip, type MatchdayLiveData } from "../components/MatchdayLiveStrip";
 import {
   getSiteSettings,
   getSiteSettingsAsync,
@@ -37,6 +38,7 @@ interface HomePageProps {
   serverPosts?: BlogPost[];
   serverStories?: StoryFeature[];
   serverSettings?: SiteSettings | null;
+  matchdayLive?: MatchdayLiveData | null;
 }
 
 function ReadingSection({
@@ -122,6 +124,7 @@ export function HomePage({
   serverPosts,
   serverStories,
   serverSettings,
+  matchdayLive,
 }: HomePageProps = {}) {
   const { newsletterOptIn, loading: preferencesLoading } = useUserPreferences();
   const {
@@ -182,6 +185,7 @@ export function HomePage({
             <AeroHero post={content.hero} />
           </div>
         )}
+        {matchdayLive && <MatchdayLiveStrip data={matchdayLive} />}
         <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
           {!hasContent && (
             <PageState

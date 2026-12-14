@@ -6,57 +6,11 @@ import { Trophy, Users, BarChart3, TrendingUp, Info, CheckCircle2, Star, Chevron
 import { SEO } from "../components/SEO";
 import { Header } from "../components/Header";
 import { Footer } from "../components/Footer";
+import { PageState } from "../components/PageState";
 import { toast } from "sonner";
 import { getSiteSettingsAsync, updateSiteSettingsAsync } from "../lib/siteSettingsStorage";
 import { type POTSContender } from "../lib/pots";
 
-const POTS_CONTENDERS: POTSContender[] = [
-    {
-        id: "saka",
-        name: "Bukayo Saka",
-        club: "Arsenal",
-        image: "https://images.unsplash.com/photo-1574629810360-7efbbe195018?q=80&w=400&h=500&auto=format&fit=crop",
-        votes: 12450,
-        stats: [
-            { label: "Goals", value: 18 },
-            { label: "Assists", value: 14 },
-            { label: "Chances Created", value: 82 },
-            { label: "Dribbles p/g", value: "2.4" }
-        ],
-        verdict: "The heart of Arsenal's title charge. Saka has evolved into a world-class output machine, delivering in high-pressure moments consistently.",
-        highlights: ["Winner vs Man City", "Hat-trick vs Spurs", "Player of Month (Dec)"]
-    },
-    {
-        id: "palmer",
-        name: "Cole Palmer",
-        club: "Chelsea",
-        image: "https://images.unsplash.com/photo-1508098682722-e99c43a406b2?q=80&w=400&h=500&auto=format&fit=crop",
-        votes: 11200,
-        stats: [
-            { label: "Goals", value: 22 },
-            { label: "Assists", value: 11 },
-            { label: "xG Overperf.", value: "+4.2" },
-            { label: "Pass Accuracy", value: "88%" }
-        ],
-        verdict: "Carrying a transitional Chelsea side on his shoulders. Cold as ice from the spot and a creative genius in the final third.",
-        highlights: ["4 Goals vs Everton", "Last-minute winner vs Utd", "Young POTY Frontrunner"]
-    },
-    {
-        id: "rodri",
-        name: "Rodri",
-        club: "Man City",
-        image: "https://images.unsplash.com/photo-1522778119026-d647f0596c20?q=80&w=400&h=500&auto=format&fit=crop",
-        votes: 9800,
-        stats: [
-            { label: "Passes", value: 3105 },
-            { label: "Recoveries", value: 240 },
-            { label: "Goals", value: 8 },
-            { label: "Win Rate", value: "78%" }
-        ],
-        verdict: "The most important player in world football. City simply do not lose when he starts. He dictates everything.",
-        highlights: ["Unbeaten Streak", "Clutch Goal vs Pool", "Midfield Dominance"]
-    }
-];
 
 export function POTSPage() {
     const queryClient = useQueryClient();
@@ -78,7 +32,7 @@ export function POTSPage() {
             return {
                 title: "Player of the Season",
                 description: "Vote for your Player of the Season.",
-                contenders: POTS_CONTENDERS
+                contenders: [] as POTSContender[]
             };
         },
         staleTime: 1000 * 60 * 5, // 5 minutes cache
@@ -159,6 +113,23 @@ export function POTSPage() {
         return (
             <div className="min-h-screen bg-[#0F172A] flex items-center justify-center">
                 <Loader2 className="w-8 h-8 text-[#16A34A] animate-spin" />
+            </div>
+        );
+    }
+
+    if (contenders.length === 0) {
+        return (
+            <div className="min-h-screen bg-gray-50 dark:bg-[#0F172A] font-manrope">
+                <Header />
+                <main className="mx-auto max-w-3xl px-4 py-24">
+                    <PageState
+                        icon={Trophy}
+                        eyebrow="Player of the Season"
+                        title="No vote is open right now"
+                        description="The reader vote opens when the shortlist is announced."
+                    />
+                </main>
+                <Footer />
             </div>
         );
     }

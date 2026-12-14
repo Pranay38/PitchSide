@@ -28,7 +28,6 @@ The Touchline Dribble is a football tactics and opinion blog by Pranay Agrawal. 
 - Tactics: https://www.thetouchlinedribble.in/tactics
 - Stories: https://www.thetouchlinedribble.in/stories
 - Glossary: https://www.thetouchlinedribble.in/glossary
-- Daily Fix: https://www.thetouchlinedribble.in/daily-fix
 
 ## Latest Articles
 

@@ -6,6 +6,33 @@ import { getPublishedPostsServer, getStoriesServer, getSiteSettingsServer } from
 import { selectMatchdayContent } from "@/app/lib/matchdayContent";
 import type { BlogPost } from "@/app/data/posts";
 import type { StoryFeature } from "@/app/data/stories";
+import {
+  MATCH_WINDOW_DAYS,
+  TOP_SCORERS_LIMIT,
+  getMatches,
+  getStandings,
+  getTopScorers,
+  splitMatches,
+} from "@/app/lib/footballData";
+import type { MatchdayLiveData } from "@/app/components/MatchdayLiveStrip";
+
+async function getMatchdayLive(): Promise<MatchdayLiveData | null> {
+  const [standings, matches, scorers] = await Promise.all([
+    getStandings("PL"),
+    // Same requests as the league page, so both share one cached response.
+    getMatches("PL", MATCH_WINDOW_DAYS, MATCH_WINDOW_DAYS),
+    getTopScorers("PL", TOP_SCORERS_LIMIT),
+  ]);
+  if (!standings) return null;
+  const { results, upcoming } = splitMatches(matches || []);
+  return {
+    matchday: results[0]?.matchday ?? null,
+    table: standings.slice(0, 5),
+    results: results.slice(0, 5),
+    upcoming: upcoming.slice(0, 5),
+    topScorer: scorers?.[0] ?? null,
+  };
+}
 
 // Keep the page dynamic so builds without database access cannot cache an empty page.
 export const dynamic = "force-dynamic";
@@ -91,13 +118,17 @@ export const metadata: Metadata = {
 };
 
 export default async function HomePage() {
-  const [posts, stories, siteSettings] = await getHomepageData();
+  const [[posts, stories, siteSettings], matchdayLive] = await Promise.all([
+    getHomepageData(),
+    getMatchdayLive(),
+  ]);
 
   return (
     <HomePageClient
       initialPosts={posts}
       initialStories={stories}
       initialSettings={siteSettings}
+      matchdayLive={matchdayLive}
     />
   );
 }

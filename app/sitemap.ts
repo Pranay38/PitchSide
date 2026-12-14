@@ -60,13 +60,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${baseUrl}/learn`, priority: 0.8, changeFrequency: 'weekly' as const },
     { url: `${baseUrl}/archive`, priority: 0.8, changeFrequency: 'daily' as const },
     { url: `${baseUrl}/debates`, priority: 0.7, changeFrequency: 'daily' as const },
-    { url: `${baseUrl}/daily-fix`, priority: 0.8, changeFrequency: 'daily' as const },
     { url: `${baseUrl}/weekly-verdicts`, priority: 0.7, changeFrequency: 'daily' as const },
     { url: `${baseUrl}/weekly-roundup`, priority: 0.7, changeFrequency: 'weekly' as const },
     { url: `${baseUrl}/for-you`, priority: 0.7, changeFrequency: 'daily' as const },
     { url: `${baseUrl}/glossary`, priority: 0.6, changeFrequency: 'weekly' as const },
     { url: `${baseUrl}/collections`, priority: 0.6, changeFrequency: 'weekly' as const },
-    { url: `${baseUrl}/pots`, priority: 0.6, changeFrequency: 'weekly' as const },
+    // Only list the reader vote while a shortlist is configured.
+    ...((siteSettings as any)?.pots?.contenders?.length
+      ? [{ url: `${baseUrl}/pots`, priority: 0.6, changeFrequency: 'weekly' as const }]
+      : []),
     { url: `${baseUrl}/world-cup-xi`, priority: 0.6, changeFrequency: 'weekly' as const },
     { url: `${baseUrl}/subscribe`, priority: 0.6, changeFrequency: 'monthly' as const },
     { url: `${baseUrl}/about`, priority: 0.5, changeFrequency: 'monthly' as const },
@@ -124,40 +126,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
 
 
-  // ─── Programmatic SEO: Manager Pressure Pages ───
-  let managerRoutes: MetadataRoute.Sitemap = [];
-  try {
-    const managerDataPath = path.join(process.cwd(), 'data', 'manager_pressure.json');
-    if (fs.existsSync(managerDataPath)) {
-      const managerData = JSON.parse(fs.readFileSync(managerDataPath, 'utf-8'));
-      managerRoutes = Object.keys(managerData).map((slug) => ({
-        url: `${baseUrl}/managers/${slug}`,
-        lastModified: validContentDate(managerData[slug].lastUpdated),
-        changeFrequency: 'daily' as const,
-        priority: 0.8,
-      }));
-    }
-  } catch (e) {
-    console.error('Sitemap: Failed to load manager pressure data', e);
-  }
-
-  // ─── Programmatic SEO: Tactical Matchup Pages ───
-  let matchupRoutes: MetadataRoute.Sitemap = [];
-  try {
-    const matchupDataPath = path.join(process.cwd(), 'data', 'matchups.json');
-    if (fs.existsSync(matchupDataPath)) {
-      const matchupData = JSON.parse(fs.readFileSync(matchupDataPath, 'utf-8'));
-      matchupRoutes = Object.keys(matchupData).map((slug) => ({
-        url: `${baseUrl}/matchups/${slug}`,
-        lastModified: validContentDate(matchupData[slug].lastUpdated),
-        changeFrequency: 'daily' as const,
-        priority: 0.8,
-      }));
-    }
-  } catch (e) {
-    console.error('Sitemap: Failed to load matchup data', e);
-  }
-
   const glossaryRoutes: MetadataRoute.Sitemap = footballGlossary.map((entry) => ({
     url: `${baseUrl}/glossary/${termSlug(entry.term)}`,
     changeFrequency: 'monthly' as const,
@@ -181,30 +149,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     console.error('Sitemap: Failed to load comparison data', e);
   }
 
-  // ─── Programmatic SEO: Player Pages ───
-  let playerRoutes: MetadataRoute.Sitemap = [];
-  try {
-    const playerDataPath = path.join(process.cwd(), 'data', 'players.json');
-    if (fs.existsSync(playerDataPath)) {
-      const playerData = JSON.parse(fs.readFileSync(playerDataPath, 'utf-8'));
-      playerRoutes = playerData.map((p: any) => ({
-        url: `${baseUrl}/players/${p.slug}`,
-        lastModified: validContentDate(p.lastUpdated),
-        changeFrequency: 'weekly' as const,
-        priority: 0.7,
-      }));
-    }
-  } catch (e) {
-    console.error('Sitemap: Failed to load player data', e);
-  }
-
   // ─── League Hub Pages ───
   const leagueSlugs = ['premier-league', 'la-liga', 'serie-a', 'bundesliga', 'ligue-1'];
   const leagueRoutes: MetadataRoute.Sitemap = leagueSlugs.map(slug => ({
-    url: `${baseUrl}/league/${slug}`,
+    url: `${baseUrl}/${slug}`,
     changeFrequency: 'daily' as const,
     priority: 0.8,
   }));
 
-  return [...routes, ...staticPages, ...postRoutes, ...storyRoutes, ...tagRoutes, ...clubRoutes, ...managerRoutes, ...matchupRoutes, ...glossaryRoutes, ...comparisonRoutes, ...playerRoutes, ...leagueRoutes];
+  return [...routes, ...staticPages, ...postRoutes, ...storyRoutes, ...tagRoutes, ...clubRoutes, ...glossaryRoutes, ...comparisonRoutes, ...leagueRoutes];
 }
