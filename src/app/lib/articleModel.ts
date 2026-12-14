@@ -10,7 +10,7 @@ import {
   type EditorialBlock,
 } from "./editorialBlocks";
 import { getAllTerms, lookupTerm } from "../data/footballGlossary";
-import { injectInternalLinks } from "./autoInternalLinks";
+import { createInternalLinkBudget, injectInternalLinks } from "./autoInternalLinks";
 
 export interface ContentHeading {
   id: string;
@@ -73,7 +73,13 @@ export function getTopLevelText(node: Element): string {
   return (node.textContent || "").trim();
 }
 
-export function buildHtmlEditorialModel(content: string): ArticleContentModel {
+/** Parses an HTML fragment into a Document. Browsers use DOMParser; the server passes a jsdom-backed one. */
+export type HtmlParser = (html: string) => Document;
+
+const browserParser: HtmlParser | undefined =
+  typeof DOMParser === "undefined" ? undefined : (html) => new DOMParser().parseFromString(html, "text/html");
+
+export function buildHtmlEditorialModel(content: string, parse: HtmlParser | undefined = browserParser): ArticleContentModel {
   const sections = splitHtmlSections(content);
   if (sections.some(section => section.type === "html-section")) {
     const richBlocks: RichBlock[] = [];
@@ -82,7 +88,7 @@ export function buildHtmlEditorialModel(content: string): ArticleContentModel {
     for (const section of sections) {
       if (section.type === "html-section") richBlocks.push(section);
       else {
-        const model = buildHtmlEditorialModel(section.content);
+        const model = buildHtmlEditorialModel(section.content, parse);
         richBlocks.push(...(model.richBlocks || [{ type: "html" as const, content: model.html || "" }]));
         headings.push(...model.headings);
         editorialKinds.push(...model.editorialKinds);
@@ -90,11 +96,12 @@ export function buildHtmlEditorialModel(content: string): ArticleContentModel {
     }
     return { isRich: true, richBlocks, headings, editorialKinds };
   }
-  if (isHtmlDocument(content) || typeof DOMParser === "undefined") {
+  if (isHtmlDocument(content) || !parse) {
     return { isRich: true, html: content, headings: [], editorialKinds: [] };
   }
 
-  const doc = new DOMParser().parseFromString(content, "text/html");
+  const doc = parse(content);
+  const linkBudget = createInternalLinkBudget();
   const editorialKinds: EditorialBlock["kind"][] = [];
   const faqItems: { question: string; answer: string }[] = [];
   let node = doc.body.firstElementChild;
@@ -285,7 +292,7 @@ export function buildHtmlEditorialModel(content: string): ArticleContentModel {
     // Default: push the HTML child as its own block
     const childHtml = child.outerHTML;
     if (childHtml.trim()) {
-      richBlocks.push({ type: "html", content: injectInternalLinks(annotateHtmlWithGlossary(childHtml)) });
+      richBlocks.push({ type: "html", content: injectInternalLinks(annotateHtmlWithGlossary(childHtml), linkBudget) });
     }
   });
 
@@ -465,9 +472,9 @@ export function buildPlainEditorialModel(content: string): ArticleContentModel {
   };
 }
 
-export function getArticleContentModel(content: string): ArticleContentModel {
+export function getArticleContentModel(content: string, parse?: HtmlParser): ArticleContentModel {
   return content.trim().startsWith("<")
-    ? buildHtmlEditorialModel(content)
+    ? buildHtmlEditorialModel(content, parse ?? browserParser)
     : buildPlainEditorialModel(content);
 }
 
