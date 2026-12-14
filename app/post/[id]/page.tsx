@@ -3,7 +3,7 @@ import { EditorialReading } from "@/app/components/EditorialReading";
 import { selectRelatedReading } from "@/app/lib/matchdayContent";
 import type { BlogPost } from "@/app/data/posts";
 import type { Metadata } from "next";
-import { notFound, permanentRedirect } from "next/navigation";
+import { notFound, permanentRedirect, redirect } from "next/navigation";
 import { getPostByIdServer, getPublishedPostsServer } from "@/lib/server-data";
 import { Header } from "@/app/components/Header";
 import { Footer } from "@/app/components/Footer";
@@ -35,6 +35,21 @@ export const revalidate = 3600; // 1 hour
 
 interface Props {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ preview?: string | string[] }>;
+}
+
+/** Drafts and future-scheduled posts are not public. */
+function isPubliclyVisible(post: { isDraft?: boolean; publishAt?: string }): boolean {
+  return !post.isDraft && (!post.publishAt || new Date(post.publishAt) <= new Date());
+}
+
+/** A hidden post can be opened only with its own preview token. */
+function canViewPost(post: { isDraft?: boolean; publishAt?: string; previewToken?: string }, preview?: string): boolean {
+  return isPubliclyVisible(post) || (!!preview && !!post.previewToken && preview === post.previewToken);
+}
+
+function previewParam(value?: string | string[]): string | undefined {
+  return Array.isArray(value) ? value[0] : value;
 }
 
 export async function generateStaticParams() {
@@ -44,13 +59,15 @@ export async function generateStaticParams() {
   }));
 }
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const { id } = await params;
+  const preview = previewParam((await searchParams).preview);
   const post = await getPostByIdServer(id);
 
-  if (!post) {
-    return { title: "Post Not Found" };
+  if (!post || !canViewPost(post, preview)) {
+    return { title: "Post Not Found", robots: { index: false, follow: false } };
   }
+  const isPreview = !isPubliclyVisible(post);
 
   const ogImageUrl = `https://www.thetouchlinedribble.in/api/og?title=${encodeURIComponent(post.title)}${post.club ? `&club=${encodeURIComponent(post.club)}` : ""}${post.date ? `&date=${encodeURIComponent(post.date)}` : ""}${post.coverImage ? `&image=${encodeURIComponent(post.coverImage)}` : ""}`;
   
@@ -120,21 +137,25 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     alternates: {
       canonical: `https://www.thetouchlinedribble.in/post/${post.slug || post.id}`,
     },
+    ...(isPreview ? { robots: { index: false, follow: false } } : {}),
   };
 }
 
-export default async function BlogPostPage({ params }: Props) {
+export default async function BlogPostPage({ params, searchParams }: Props) {
   const { id } = await params;
+  const preview = previewParam((await searchParams).preview);
   
   // 1. Quick lookup for redirect check FIRST (before expensive allPosts fetch)
   const post = await getPostByIdServer(id);
 
-  if (!post) {
+  // Drafts and scheduled posts are hidden unless the request carries their preview token.
+  if (!post || !canViewPost(post, preview)) {
     notFound();
   }
 
   // 2. Redirect to canonical slug if accessed via numeric ID  
   if (post.slug && id !== post.slug) {
+    if (!isPubliclyVisible(post)) redirect(`/post/${post.slug}?preview=${encodeURIComponent(preview || "")}`);
     permanentRedirect(`/post/${post.slug}`);
   }
 
