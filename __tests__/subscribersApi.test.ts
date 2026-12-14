@@ -249,13 +249,14 @@ describe("reader-growth subscription behavior", () => {
     expect(collection.insertOne).toHaveBeenCalledWith(expect.objectContaining({ welcomeSequenceState: 0, signupSource: "subscribe_page", signupCampaign: { utm_source: "x" } }));
     expect(collection.updateOne).not.toHaveBeenCalledWith(expect.anything(), { $set: expect.objectContaining({ welcomeSequenceState: 1 }) });
   });
-  it("does not report an opted-out reader as subscribed or silently re-enroll them", async () => {
+  it("does not reveal subscription status by email or silently re-enroll an opted-out reader", async () => {
     const collection = { findOne: vi.fn().mockResolvedValue({ _id: "old", status: "unsubscribed" }), updateOne: vi.fn() };
     vi.mocked(connectToDatabase).mockResolvedValue({ db: { collection: () => collection } } as any);
+    // Status lookups by arbitrary email are no longer answered.
     const statusRes = createMockResponse();
     const statusReq = createMockRequest("GET"); statusReq.query = { action: "status", email: "reader@example.com" };
     await handler(statusReq, statusRes);
-    expect(statusRes.json).toHaveBeenCalledWith({ subscribed: false });
+    expect(statusRes.status).toHaveBeenCalledWith(410);
     const signupRes = createMockResponse();
     await handler(createMockRequest("POST", { email: "reader@example.com" }), signupRes);
     expect(signupRes.status).toHaveBeenCalledWith(409);
