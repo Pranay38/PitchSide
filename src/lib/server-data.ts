@@ -4,6 +4,7 @@
  * They should NEVER be imported from client components.
  */
 import { MongoClient, Db, MongoClientOptions } from "mongodb";
+import { withCoverUrl } from "../../server/lib/mediaUrls";
 
 const MONGODB_URI = process.env.MONGODB_URI || "";
 const MONGODB_DB = process.env.MONGODB_DB || "pitchside";
@@ -102,7 +103,8 @@ export async function getPublishedPostsServer() {
       }
     }).sort({ _id: -1 }).toArray();
 
-    return posts.map(sanitizePost);
+    // List views get cover URLs instead of multi-megabyte inline images.
+    return posts.map((post) => withCoverUrl("post", sanitizePost(post)));
   } catch (error) {
     logServerDataError("getPublishedPostsServer", error);
     return [];
@@ -145,7 +147,7 @@ export async function getStoriesServer() {
         chapters: 0,
       }
     }).sort({ publishedAt: -1, updatedAt: -1, _id: -1 }).toArray();
-    return stories.map(sanitizePost);
+    return stories.map((story) => withCoverUrl("story", sanitizePost(story)));
   } catch (error) {
     logServerDataError("getStoriesServer", error);
     return [];

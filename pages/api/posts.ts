@@ -1,6 +1,7 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { applyCors, checkRateLimit, requireAuth, hasAdminAuth } from "../../server/utils/security";
 import { ObjectId } from "mongodb";
+import { withCoverUrl } from "../../server/lib/mediaUrls";
 import { randomBytes } from "crypto";
 import { connectToDatabase } from "../../_api/_db";
 import { isPostLive, notifySubscribersAboutPost } from "../../server/lib/postNotifications";
@@ -109,6 +110,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
             // Map _id → id for client compatibility
             let result = posts.map((p) => sanitizePostResponse(p));
+            // Card listings get cover URLs instead of multi-megabyte inline images.
+            if (summaryOnly) result = result.map((p) => withCoverUrl("post", p));
 
             // Admin-authenticated requests can see everything. Public requests
             // should not receive drafts or future-scheduled posts.

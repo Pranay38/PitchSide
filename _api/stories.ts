@@ -1,5 +1,6 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { ObjectId } from "mongodb";
+import { withCoverUrl } from "../server/lib/mediaUrls";
 import { applyCors, checkRateLimit, requireAuth } from "../server/utils/security";
 import { connectToDatabase } from "./_db";
 import { createStoryEmailJob, deliverStoryEmails, storyEmailStatus } from "../server/lib/storyNotifications";
@@ -73,7 +74,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         return res.status(200).json(story);
       }
 
-      return res.status(200).json(visibleStories);
+      return res.status(200).json(visibleStories.map((story) => withCoverUrl("story", story)));
     }
 
     if (req.method === "POST") {

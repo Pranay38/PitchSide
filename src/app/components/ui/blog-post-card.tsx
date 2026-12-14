@@ -1,4 +1,5 @@
 import * as React from "react";
+import Image from "next/image";
 import { Badge } from "./badge";
 import {
   Card,
@@ -51,11 +52,12 @@ export const ArticleCard: React.FC<ArticleCardProps> = ({
       {cover && (
         <CardHeader className="p-0">
           <div className="relative h-56 w-full overflow-hidden">
-            <img
+            <Image
               src={cover}
               alt={headline}
-              loading="lazy"
-              className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110 group-hover:scale-105 transition-transform duration-700 ease-out"
+              fill
+              sizes="(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 640px"
+              className="object-cover transition-transform duration-700 ease-out group-hover:scale-105"
             />
             {/* Gradient overlay for depth */}
             <div className="absolute inset-0 bg-gradient-to-t from-black/20 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
