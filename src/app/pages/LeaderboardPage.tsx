@@ -135,9 +135,11 @@ export function LeaderboardPage() {
           <div className="bg-white dark:bg-[#0F172A] rounded-[1.75rem] border border-gray-200 dark:border-gray-800 shadow-sm overflow-hidden">
             <div className="p-6 border-b border-gray-200 dark:border-gray-800 flex justify-between items-center bg-gray-50/50 dark:bg-white/[0.02]">
               <h2 className="text-xl font-black font-outfit text-[#0F172A] dark:text-white">Top 10 Predictors</h2>
-              <div className="flex items-center gap-2 text-xs font-bold text-[#64748B] dark:text-gray-400">
-                <RefreshCw className="w-3.5 h-3.5" /> Live
-              </div>
+              {leaderboard.length > 0 && (
+                <div className="flex items-center gap-2 text-xs font-bold text-[#64748B] dark:text-gray-400">
+                  <RefreshCw className="w-3.5 h-3.5" /> Live
+                </div>
+              )}
             </div>
             
             <div className="p-0">
@@ -145,6 +147,10 @@ export function LeaderboardPage() {
                 <div className="py-20 flex justify-center">
                   <RefreshCw className="w-8 h-8 text-[#16A34A] animate-spin" />
                 </div>
+              ) : leaderboard.length === 0 ? (
+                <p className="px-6 py-16 text-center text-sm font-medium text-[#64748B] dark:text-gray-400">
+                  No predictions have been scored yet. Make the first one below.
+                </p>
               ) : (
                 <div className="divide-y divide-gray-100 dark:divide-gray-800/50">
                   {leaderboard.map((entry, index) => {

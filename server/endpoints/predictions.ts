@@ -22,19 +22,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         if (req.method === "GET") {
             const userId = req.query.userId as string;
 
-            // Get all upcoming or live fixtures for the active gameweek
-            let activeGameweek = await fixturesCol.findOne({ status: { $in: ["upcoming", "live"] } }, { sort: { gameweek: -1 } });
-            
-            // Auto-seed for MVP demonstration if empty
-            if (!activeGameweek) {
-                const dummyFixtures = [
-                    { gameweek: 1, homeTeam: "Arsenal", awayTeam: "Liverpool", matchDate: new Date(Date.now() + 86400000).toISOString(), status: "upcoming", actualHomeScore: null, actualAwayScore: null },
-                    { gameweek: 1, homeTeam: "Man City", awayTeam: "Chelsea", matchDate: new Date(Date.now() + 172800000).toISOString(), status: "upcoming", actualHomeScore: null, actualAwayScore: null },
-                    { gameweek: 1, homeTeam: "Real Madrid", awayTeam: "Barcelona", matchDate: new Date(Date.now() + 259200000).toISOString(), status: "upcoming", actualHomeScore: null, actualAwayScore: null },
-                ];
-                await fixturesCol.insertMany(dummyFixtures);
-                activeGameweek = await fixturesCol.findOne({ status: { $in: ["upcoming", "live"] } }, { sort: { gameweek: -1 } });
-            }
+            // The active gameweek is the latest one that still has a match ahead
+            // (or kicked off within the last 3 hours). Gameweeks whose matches
+            // have all passed drop out, so readers never see stale fixtures.
+            const cutoff = new Date(Date.now() - 3 * 3600000).toISOString();
+            const activeGameweek = await fixturesCol.findOne(
+                { status: { $in: ["upcoming", "live"] }, matchDate: { $gte: cutoff } },
+                { sort: { gameweek: -1 } },
+            );
 
             const fixtures = activeGameweek 
                 ? await fixturesCol.find({ gameweek: activeGameweek.gameweek }).toArray()

@@ -29,6 +29,17 @@ const nextConfig = {
     unoptimized: false,
   },
 
+  // Pages retired because they showed placeholder or simulated data.
+  async redirects() {
+    return [
+      { source: '/daily-fix', destination: '/', permanent: true },
+      { source: '/managers/:slug*', destination: '/premier-league', permanent: true },
+      { source: '/matchups/:slug*', destination: '/premier-league', permanent: true },
+      { source: '/players/:slug*', destination: '/premier-league', permanent: true },
+      { source: '/players', destination: '/premier-league', permanent: true },
+    ];
+  },
+
   // Security headers (migrated from vercel.json)
   async headers() {
     return [
@@ -42,7 +53,7 @@ const nextConfig = {
           { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
           {
             key: 'Content-Security-Policy',
-            value: "default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://www.google-analytics.com https://platform.twitter.com https://www.instagram.com https://connect.facebook.net https://www.tiktok.com https://challenges.cloudflare.com https://*.clerk.accounts.dev https://clerk.thetouchlinedribble.in https://*.clerk.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://*.clerk.accounts.dev https://*.clerk.com; font-src 'self' https://fonts.gstatic.com https://*.clerk.com; img-src 'self' data: blob: https: http:; connect-src 'self' https: wss:; frame-src https://www.youtube.com https://platform.twitter.com https://www.instagram.com https://www.tiktok.com https://www.sofascore.com https://widget.sofascore.com https://challenges.cloudflare.com https://*.clerk.accounts.dev https://*.clerk.com; media-src 'self' https:; object-src 'none'; base-uri 'self'",
+            value: "default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://www.google-analytics.com https://platform.twitter.com https://www.instagram.com https://connect.facebook.net https://www.tiktok.com https://challenges.cloudflare.com https://*.clerk.accounts.dev https://clerk.thetouchlinedribble.in https://*.clerk.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://*.clerk.accounts.dev https://*.clerk.com; font-src 'self' https://fonts.gstatic.com https://*.clerk.com; img-src 'self' data: blob: https: http:; connect-src 'self' https: wss:; frame-src https://www.youtube.com https://platform.twitter.com https://www.instagram.com https://www.tiktok.com https://www.sofascore.com https://widget.sofascore.com https://challenges.cloudflare.com https://*.clerk.accounts.dev https://*.clerk.com; worker-src 'self' blob:; media-src 'self' https:; object-src 'none'; base-uri 'self'",
           },
         ],
       },
