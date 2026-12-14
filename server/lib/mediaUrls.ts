@@ -6,8 +6,56 @@ import { createHash } from "crypto";
 
 export type MediaKind = "post" | "story";
 
+// Short stand-in for an inline cover, computed inside MongoDB by
+// findListWithCoverRefs so list queries never transfer the image bytes.
+const COVER_REF_PREFIX = "data-ref:";
+
 export function isDataImage(value: unknown): value is string {
-  return typeof value === "string" && value.startsWith("data:image/");
+  return (
+    typeof value === "string" &&
+    (value.startsWith("data:image/") || value.startsWith(COVER_REF_PREFIX))
+  );
+}
+
+/**
+ * Finds documents for a listing, sorted newest first, with `exclude` fields
+ * left out and any inline coverImage replaced by a short reference (its
+ * length plus last 32 characters). The full image is fetched only by the
+ * media route.
+ */
+export async function findListWithCoverRefs(
+  collection: { aggregate: (pipeline: object[]) => { toArray: () => Promise<any[]> } },
+  match: object,
+  exclude: string[],
+  sort: Record<string, 1 | -1> = { _id: -1 },
+): Promise<any[]> {
+  const cover = { $ifNull: ["$coverImage", ""] };
+  const length = { $strLenCP: cover };
+  return collection
+    .aggregate([
+      { $match: match },
+      { $sort: sort },
+      ...(exclude.length ? [{ $project: Object.fromEntries(exclude.map((field) => [field, 0])) }] : []),
+      {
+        $set: {
+          coverImage: {
+            $cond: [
+              { $eq: [{ $substrCP: [cover, 0, 11] }, "data:image/"] },
+              {
+                $concat: [
+                  COVER_REF_PREFIX,
+                  { $toString: length },
+                  ":",
+                  { $substrCP: [cover, { $max: [0, { $subtract: [length, 32] }] }, 32] },
+                ],
+              },
+              "$coverImage",
+            ],
+          },
+        },
+      },
+    ])
+    .toArray();
 }
 
 export function mediaUrl(kind: MediaKind, id: string, dataUri: string): string {

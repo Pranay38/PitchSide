@@ -35,7 +35,16 @@ describe.each([handler, nextHandler])("public post feed freshness (%#)", (handle
                 Object.entries(post).filter(([key]) => options.projection?.[key] !== 0),
             )),
         }) }));
-        vi.mocked(connectToDatabase).mockResolvedValue({ db: { collection: () => ({ find }) } } as any);
+        // Summary feeds use an aggregation that drops the article body fields.
+        const aggregate = vi.fn((pipeline: any[]) => ({
+            toArray: async () => {
+                const exclusions = pipeline.find((stage) => stage.$project)?.$project || {};
+                return records.map((post) => Object.fromEntries(
+                    Object.entries(post).filter(([key]) => exclusions[key] !== 0),
+                ));
+            },
+        }));
+        vi.mocked(connectToDatabase).mockResolvedValue({ db: { collection: () => ({ find, aggregate }) } } as any);
         const res: any = { status: vi.fn().mockReturnThis(), json: vi.fn(), setHeader: vi.fn() };
 
         await handler({ method: "GET", query: { summary: "1" } } as any, res);
