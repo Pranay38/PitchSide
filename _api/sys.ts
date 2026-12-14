@@ -33,14 +33,13 @@ import footballDataHandler from "../server/endpoints/football-data";
 
 import welcomeSequenceHandler from "../server/endpoints/welcome-sequence";
 import growthEventsHandler from "../server/endpoints/growth-events";
-import { applyRateLimit, applyStrictRateLimit } from "../server/lib/rateLimit";
+import { applyStrictRateLimit } from "../server/lib/rateLimit";
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
     const route = (req.query.route || req.query.action) as string;
 
-    // ── Global rate limiting (all public endpoints) ──
-    const blocked = await applyRateLimit(req, res);
-    if (blocked) return; // 429 already sent
+    // General per-IP limiting happens once, in app/api/[...path]/route.ts,
+    // before any request reaches this handler.
 
     // ── Strict rate limiting for sensitive endpoints ──
     const shouldApplyStrictRateLimit =
