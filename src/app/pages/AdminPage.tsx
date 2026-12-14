@@ -10,6 +10,7 @@ import { ThemeToggle } from "../components/ThemeToggle";
 import {
 getAllPosts,
     getAllPostsAsync,
+    getPostByIdAsync,
     addPostAsync,
     updatePostAsync,
     deletePostAsync,
@@ -260,9 +261,20 @@ export function AdminPage() {
         }
     };
 
-    const handleEditPost = (post: BlogPost) => {
-        setEditingPost(post);
-        setView("edit");
+    const handleEditPost = async (post: BlogPost) => {
+        // The list holds summaries only; load the full post before editing so
+        // a save never overwrites the article body with an empty one.
+        try {
+            const fullPost = await getPostByIdAsync(post.id);
+            if (!fullPost) {
+                toast.error("This post could not be found. Refresh the list and try again.");
+                return;
+            }
+            setEditingPost(fullPost);
+            setView("edit");
+        } catch (error) {
+            toast.error(error instanceof Error ? error.message : "Could not open this post.");
+        }
     };
 
     const handleViewPost = (post: BlogPost) => {
