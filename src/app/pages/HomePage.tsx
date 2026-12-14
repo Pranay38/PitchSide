@@ -166,7 +166,6 @@ export function HomePage({
       <Header />
       <main>
         <p className="mx-auto max-w-7xl px-4 pt-6 text-sm leading-relaxed text-muted-foreground lg:px-6">{PUBLICATION_DESCRIPTION}</p>
-        {matchdayLive && <MatchdayLiveStrip data={matchdayLive} />}
         {content.hero && (
           <div
             onClickCapture={(event) => {
@@ -186,6 +185,7 @@ export function HomePage({
             <AeroHero post={content.hero} />
           </div>
         )}
+        {matchdayLive && <MatchdayLiveStrip data={matchdayLive} />}
         <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
           {!hasContent && (
             <PageState
