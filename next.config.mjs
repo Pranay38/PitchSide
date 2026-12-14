@@ -37,6 +37,8 @@ const nextConfig = {
       { source: '/matchups/:slug*', destination: '/premier-league', permanent: true },
       { source: '/players/:slug*', destination: '/premier-league', permanent: true },
       { source: '/players', destination: '/premier-league', permanent: true },
+      { source: '/vs', destination: '/', permanent: true },
+      { source: '/vs/:slug*', destination: '/', permanent: true },
     ];
   },
 

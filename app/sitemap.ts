@@ -4,8 +4,6 @@ import { getPublishedPostsServer, getSiteSettingsServer, getStoriesServer } from
 import { slugify } from '@/app/lib/contentPaths';
 import { footballGlossary, termSlug } from '@/app/data/footballGlossary';
 
-import fs from 'fs';
-import path from 'path';
 
 // Regenerate sitemap every hour so new posts appear without a redeploy
 export const revalidate = 3600;
@@ -132,23 +130,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.5,
   }));
 
-  // ─── Programmatic SEO: Comparison Pages ───
-  let comparisonRoutes: MetadataRoute.Sitemap = [];
-  try {
-    const comparisonDataPath = path.join(process.cwd(), 'data', 'comparisons.json');
-    if (fs.existsSync(comparisonDataPath)) {
-      const comparisonData = JSON.parse(fs.readFileSync(comparisonDataPath, 'utf-8'));
-      comparisonRoutes = comparisonData.map((c: any) => ({
-        url: `${baseUrl}/vs/${c.slug}`,
-        lastModified: validContentDate(c.lastUpdated),
-        changeFrequency: 'weekly' as const,
-        priority: 0.8,
-      }));
-    }
-  } catch (e) {
-    console.error('Sitemap: Failed to load comparison data', e);
-  }
-
   // ─── League Hub Pages ───
   const leagueSlugs = ['premier-league', 'la-liga', 'serie-a', 'bundesliga', 'ligue-1'];
   const leagueRoutes: MetadataRoute.Sitemap = leagueSlugs.map(slug => ({
@@ -157,5 +138,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.8,
   }));
 
-  return [...routes, ...staticPages, ...postRoutes, ...storyRoutes, ...tagRoutes, ...clubRoutes, ...glossaryRoutes, ...comparisonRoutes, ...leagueRoutes];
+  return [...routes, ...staticPages, ...postRoutes, ...storyRoutes, ...tagRoutes, ...clubRoutes, ...glossaryRoutes, ...leagueRoutes];
 }
