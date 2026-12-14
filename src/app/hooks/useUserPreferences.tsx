@@ -57,13 +57,10 @@ export function UserPreferencesProvider({ children }: { children: ReactNode }) {
   const [prefs, setPrefs] = useState<UserPreferences>({ ...EMPTY_PREFS });
   const [loading, setLoading] = useState(true);
 
-  const fetchNewsletterOptIn = async (email?: string): Promise<boolean> => {
-    const params = new URLSearchParams({ action: "status" });
-    if (email) {
-      params.set("email", email);
-    }
-
-    const res = await fetch(`/api/subscribers?${params.toString()}`, {
+  // Subscription status belongs to the signed-in account: the server checks
+  // the account's verified email. Signed-out visitors are never "subscribed".
+  const fetchNewsletterOptIn = async (): Promise<boolean> => {
+    const res = await fetch("/api/newsletter-status", {
       cache: "no-store",
       credentials: "same-origin",
     });
@@ -76,6 +73,7 @@ export function UserPreferencesProvider({ children }: { children: ReactNode }) {
     return data.subscribed === true;
   };
 
+
   // Fetch initial preferences on mount/login
   useEffect(() => {
     let cancelled = false;
@@ -84,19 +82,9 @@ export function UserPreferencesProvider({ children }: { children: ReactNode }) {
       setLoading(true);
 
       if (!userId) {
-        try {
-          const subscribed = await fetchNewsletterOptIn();
-          if (!cancelled) {
-            setPrefs({ ...EMPTY_PREFS, newsletterOptIn: subscribed });
-          }
-        } catch {
-          if (!cancelled) {
-            setPrefs({ ...EMPTY_PREFS });
-          }
-        } finally {
-          if (!cancelled) {
-            setLoading(false);
-          }
+        if (!cancelled) {
+          setPrefs({ ...EMPTY_PREFS });
+          setLoading(false);
         }
         return;
       }
@@ -109,7 +97,7 @@ export function UserPreferencesProvider({ children }: { children: ReactNode }) {
           if (!res.ok) throw new Error("Failed to fetch preferences");
           return res.json();
         }),
-        fetchNewsletterOptIn(userEmail || undefined),
+        fetchNewsletterOptIn(),
       ]);
 
       const validated =
@@ -118,7 +106,7 @@ export function UserPreferencesProvider({ children }: { children: ReactNode }) {
           : EMPTY_PREFS;
       const newsletterOptIn = newsletterResult.status === "fulfilled"
         ? newsletterResult.value
-        : validated.newsletterOptIn;
+        : false;
 
       if (!cancelled) {
         setPrefs({

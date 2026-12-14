@@ -103,40 +103,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         const { db } = await connectToDatabase();
         const collection = db.collection(COLLECTION);
 
-        // ─── GET: Public subscribe status ───
+        // Subscription status is account-based: app/api/newsletter-status checks
+        // the signed-in user's verified email. This endpoint no longer reports
+        // status, so it can't reveal whether an arbitrary email is subscribed.
         if (req.method === "GET" && req.query.action === "status") {
-            res.setHeader("Cache-Control", "private, no-store, max-age=0, must-revalidate");
-            const email = sanitizeString(req.query.email);
-            const normalizedEmail = email && isValidEmail(email) ? email.trim().toLowerCase() : null;
-            const cookieToken = parseCookie(req, SUBSCRIBER_COOKIE_NAME);
-            const cookieHash = cookieToken ? hashSubscriberToken(cookieToken) : null;
-
-            let subscriber =
-                normalizedEmail
-                    ? await collection.findOne({ email: normalizedEmail })
-                    : null;
-
-            if (!subscriber && cookieHash) {
-                subscriber = await collection.findOne({
-                    $or: [
-                        { bannerTokenHashes: cookieHash },
-                        { bannerTokenHash: cookieHash },
-                    ],
-                });
-            }
-
-            if (!subscriber || subscriber.status === "unsubscribed") {
-                return res.status(200).json({ subscribed: false });
-            }
-
-            const tokenHashes = getSubscriberTokenHashes(subscriber);
-            const hasCurrentCookie = cookieHash ? tokenHashes.includes(cookieHash) : false;
-
-            if (!hasCurrentCookie) {
-                await issueSubscriberCookie(req, res, collection, subscriber);
-            }
-
-            return res.status(200).json({ subscribed: true });
+            return res.status(410).json({ error: "Use /api/newsletter-status" });
         }
 
         // ─── POST: Subscribe a new email ───
