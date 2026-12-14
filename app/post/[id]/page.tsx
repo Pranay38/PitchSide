@@ -5,6 +5,7 @@ import type { BlogPost } from "@/app/data/posts";
 import type { Metadata } from "next";
 import { notFound, permanentRedirect, redirect } from "next/navigation";
 import { getPostByIdServer, getPublishedPostsServer } from "@/lib/server-data";
+import { parseHtmlOnServer } from "@/lib/serverHtmlParser";
 import { Header } from "@/app/components/Header";
 import { Footer } from "@/app/components/Footer";
 import { Breadcrumbs } from "@/app/components/Breadcrumbs";
@@ -163,7 +164,7 @@ export default async function BlogPostPage({ params, searchParams }: Props) {
   const readingLink = (item?: BlogPost) => item ? { id: item.id, slug: item.slug, title: item.title } : undefined;
 
   // 3. Prepare content models
-  const articleContentModel = post.content ? getArticleContentModel(post.content) : null;
+  const articleContentModel = post.content ? getArticleContentModel(post.content, parseHtmlOnServer) : null;
 
   const isMedical = post.tags?.some((t: string) => t.toLowerCase() === "injury" || t.toLowerCase() === "medical");
 

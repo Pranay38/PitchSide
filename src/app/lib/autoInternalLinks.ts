@@ -36,30 +36,48 @@ const MAX_LINKS = 8; // Don't over-link — max 8 auto-links per article
  * - Never link inside existing <a> tags or headings
  * - Max 8 auto-links per article
  */
-export function injectInternalLinks(html: string): string {
-  const linked = new Set<string>();
-  let linkCount = 0;
-  let result = html;
+/** Shared across calls so an article split into blocks still links each entity once, 8 links at most. */
+export interface InternalLinkBudget {
+  linked: Set<string>;
+  count: number;
+}
+
+export function createInternalLinkBudget(): InternalLinkBudget {
+  return { linked: new Set(), count: 0 };
+}
+
+export function injectInternalLinks(html: string, budget: InternalLinkBudget = createInternalLinkBudget()): string {
+  // Split into tags and text so matches can only land in visible text, never
+  // inside a tag's attributes (e.g. id="barcelona-2-1-man-city").
+  const tokens = html.split(/(<[^>]*>)/);
+  // Text inside these elements is never linked.
+  const skipped = /^(a|h[1-6]|script|style|code|pre|button|figcaption)$/i;
+  let skipDepth = 0;
+  const eligible = tokens.map((token) => {
+    const tag = /^<(\/?)([a-zA-Z][\w-]*)[^>]*?(\/?)>$/.exec(token);
+    if (tag) {
+      const [, closing, name, selfClosing] = tag;
+      if (skipped.test(name) && !selfClosing) skipDepth = Math.max(0, skipDepth + (closing ? -1 : 1));
+      return false;
+    }
+    return skipDepth === 0 && token.length > 0 && !token.startsWith("<");
+  });
 
   for (const target of LINK_TARGETS) {
-    if (linkCount >= MAX_LINKS) break;
-    if (linked.has(target.href)) continue;
-
-    // Only replace in text nodes outside <a>, <h2>, <h3> tags
-    // This regex looks for the pattern where it's NOT followed by a closing tag before an opening tag
-    const safePattern = new RegExp(
-      `(?<!<a[^>]*>(?:[^<]|<(?!/a))*?)(?<!<h[23][^>]*>(?:[^<]|<(?!/h))*?)${target.pattern.source}`,
-      "i"
-    );
-
-    if (safePattern.test(result)) {
-      result = result.replace(safePattern, (match) => {
-        linked.add(target.href);
-        linkCount++;
-        return `<a href="${target.href}" class="auto-internal-link">${match}</a>`;
-      });
-    }
+    if (budget.count >= MAX_LINKS) break;
+    if (budget.linked.has(target.href)) continue;
+    const pattern = new RegExp(target.pattern.source, "i");
+    const index = tokens.findIndex((token, i) => eligible[i] && pattern.test(token));
+    if (index === -1) continue;
+    const match = pattern.exec(tokens[index])!;
+    const before = tokens[index].slice(0, match.index);
+    const after = tokens[index].slice(match.index + match[0].length);
+    // Keep the untouched remainder linkable for later targets; the link itself is not.
+    tokens.splice(index, 1, before, `<a href="${target.href}" class="auto-internal-link">${match[0]}</a>`, after);
+    eligible.splice(index, 1, true, false, true);
+    budget.linked.add(target.href);
+    budget.count++;
   }
 
-  return result;
+  return tokens.join("");
 }
