@@ -298,6 +298,8 @@ export function AdminPage() {
         if (editingPost) {
             try {
                 const updated = await updatePostAsync(editingPost.id, postData);
+                // Direct newsroom drafts can predate the cached post summaries.
+                if (!updated.some(item=>item.id===editingPost.id)) updated.unshift({...editingPost,...postData});
                 setPosts(updated);
                 void queryClient.invalidateQueries({ queryKey: ["posts"] });
 

@@ -1,9 +1,10 @@
+import { RecordBook } from "@/app/components/RecordBook";
 import Link from "next/link";
 import { Header } from "@/app/components/Header";
 import { Footer } from "@/app/components/Footer";
 import { getPublishedPostsServer } from "@/lib/server-data";
 import { publishedPosts } from "@/app/lib/matchdayContent";
-import { publicPrediction, articlePath } from "@/app/lib/newsroom";
+import { publicPrediction, articlePath, reviewDue } from "@/app/lib/newsroom";
 import type { BlogPost } from "@/app/data/posts";
 export const dynamic = "force-dynamic";
 export const metadata = {
@@ -27,21 +28,24 @@ export default async function Receipts() {
             No predictions on record yet. Read our opinions →
           </Link>
         )}
-        {posts.map((p) => (
-          <article key={p.id} className="border-t border-border py-7">
-            <strong className="text-sm">
-              {p.edition?.outcome || "Pending"} · Review date{" "}
-              {p.edition?.reviewDate}
-            </strong>
-            <h2 className="my-3 font-headline text-2xl">
-              {p.edition?.prediction}
-            </h2>
-            <p className="mb-4">{p.edition?.explanation}</p>
-            <Link className="underline" href={articlePath(p)}>
-              {p.title} · {(p.publishAt || p.date).split("T")[0]}
-            </Link>
-          </article>
-        ))}
+        <RecordBook
+          entries={posts.map((p) => ({
+            id: p.id,
+            title: p.title,
+            path: articlePath(p),
+            made: (p.publishAt || p.date).split("T")[0],
+            prediction: p.edition!.prediction!,
+            review: p.edition!.reviewDate!,
+            outcome: p.edition!.outcome || "Pending",
+            reason: p.edition!.explanation || "",
+            due: reviewDue(
+              p,
+              new Date().toLocaleDateString("sv-SE", {
+                timeZone: "Asia/Kolkata",
+              }),
+            ),
+          }))}
+        />
       </main>
       <Footer />
     </>

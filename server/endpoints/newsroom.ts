@@ -1,3 +1,4 @@
+import { metricSchema, type Metric } from "../../src/app/lib/socialMetrics";
 import { openBriefDraft } from "../lib/briefDraft";
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { connectToDatabase } from "../_db";
@@ -13,6 +14,26 @@ export default async function newsroom(
     return res.status(405).json({ error: "Method not allowed" });
   try {
     const { db } = await connectToDatabase();
+    if (req.query?.action === "metrics") {
+      const metrics = db.collection<Metric & { _id: string }>(
+        "private_social_results",
+      );
+      if (req.method !== "GET") {
+        const parsed = metricSchema.safeParse(req.body);
+        if (!parsed.success)
+          return res
+            .status(400)
+            .json({ error: "Check post details and counts." });
+        const row = parsed.data;
+        if (req.method === "DELETE") await metrics.deleteOne({ _id: row.id });
+        else await metrics.replaceOne({ _id: row.id }, row, { upsert: true });
+      }
+      const rows = await metrics
+        .find({}, { projection: { _id: 0 } })
+        .sort({ date: -1 })
+        .toArray();
+      return res.status(200).json({ rows });
+    }
     const desk = db.collection<Brief & { _id: string; updatedAt: Date }>(
       "private_newsroom",
     );
@@ -41,19 +62,15 @@ export default async function newsroom(
         version: reference.data.version,
       });
       if (!brief)
-        return res
-          .status(409)
-          .json({
-            error: "This brief changed. Reopen it before creating a draft.",
-          });
+        return res.status(409).json({
+          error: "This brief changed. Reopen it before creating a draft.",
+        });
       const post = await openBriefDraft(db, brief);
       if (!post.isDraft || post.publishAt)
-        return res
-          .status(409)
-          .json({
-            error:
-              "The linked article is already published or scheduled. Open it from Posts.",
-          });
+        return res.status(409).json({
+          error:
+            "The linked article is already published or scheduled. Open it from Posts.",
+        });
       return res.status(200).json({ post });
     }
     const parsed = (

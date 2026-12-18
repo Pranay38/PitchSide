@@ -12,6 +12,9 @@ import {
   draftId,
   type Brief,
 } from "../../lib/desk";
+import { SocialMetrics } from "./SocialMetrics";
+import { groupHeadlines } from "../../lib/socialMetrics";
+import { allClubNames } from "../../data/clubs";
 import { DesignStudio } from "./DesignStudio";
 import { ChannelReport, type ChannelRow } from "./ChannelReport";
 import s from "./Desk.module.css";
@@ -56,7 +59,12 @@ function Radar({
   }, []);
   const match = (t: string) =>
     t.toLowerCase().includes(query.trim().toLowerCase());
-  const old = publishedPosts(posts).filter(
+  const groups = groupHeadlines(
+    news.filter((n) => match(n.title)),
+    allClubNames,
+  ).slice(0, 6);
+  const archive = publishedPosts(posts);
+  const old = archive.filter(
     (p) =>
       match(p.title + " " + (p.tags || []).join(" ")) &&
       Date.parse(p.updatedAt || p.publishAt || p.date) <
@@ -73,6 +81,63 @@ function Radar({
         />
         <button onClick={refresh}>Refresh feeds</button>
       </div>
+      {groups.length > 0 && (
+        <section>
+          <h3>What the papers are covering</h3>
+          <small>
+            Ranked by distinct outlets in this feed, then headline count.
+            Compare coverage before choosing an angle.
+          </small>
+          {groups.map((g) => {
+            const related = archive.filter((p) =>
+              [p.title, p.club, ...(p.tags || [])]
+                .join(" ")
+                .toLowerCase()
+                .includes(g.name.toLowerCase()),
+            );
+            return (
+              <details className="border-b border-border py-3" key={g.name}>
+                <summary className="cursor-pointer">
+                  <b>{g.name}</b> · {g.sources} outlets · {g.items.length}{" "}
+                  headlines · {related.length} in our archive
+                </summary>
+                <div className={s.line}>
+                  {g.items.slice(0, 5).map((n) => (
+                    <a
+                      target="_blank"
+                      rel="noreferrer"
+                      key={n.link}
+                      href={n.link}
+                    >
+                      {n.source} · {n.title}
+                    </a>
+                  ))}
+                  {related.length > 0 && (
+                    <span>Last covered in {related[0].title}</span>
+                  )}
+                  <button
+                    onClick={() =>
+                      open({
+                        ...newBrief(
+                          g.name + " — " + g.items[0].title.slice(0, 165),
+                          g.items
+                            .slice(0, 5)
+                            .map((n) => n.link)
+                            .join("\n"),
+                          related[0]?.id,
+                        ),
+                        stage: "Research",
+                      })
+                    }
+                  >
+                    Collect sources in a brief
+                  </button>
+                </div>
+              </details>
+            );
+          })}
+        </section>
+      )}
       <div className={s.grid}>
         <div>
           <h3>Football headlines</h3>
@@ -512,7 +577,10 @@ export default function PrivateDesk({
           ) : mode === "Topic radar" ? (
             <Radar posts={posts} open={open} />
           ) : mode === "Performance" ? (
-            <Review />
+            <>
+              <SocialMetrics />
+              <Review />
+            </>
           ) : mode === "Calendar" ? (
             <>
               <h3>Editorial calendar</h3>

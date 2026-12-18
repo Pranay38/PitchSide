@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState, useMemo } from "react";
 import { useUserPreferences } from "../hooks/useUserPreferences";
+import { allClubNames } from "../data/clubs";
 import { publishedPosts } from "../lib/matchdayContent";
 import { useUser } from "@clerk/nextjs";
 import { Link } from "@/lib/router-compat";
@@ -23,6 +24,13 @@ export function ForYouPage() {
   // Clerk can resolve before React hydrates the server's signed-out markup.
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
+  const [guest,setGuest]=useState<string[]>([])
+  const [clubFilter,setClubFilter]=useState("")
+  const [storageError,setStorageError]=useState(false)
+  useEffect(()=>{try{
+    const stored=JSON.parse(localStorage.getItem("ttd_guest_clubs")||"[]")
+    if(Array.isArray(stored))setGuest(stored.filter(c=>allClubNames.includes(c)))
+  }catch{setStorageError(true)}},[])
   const [posts, setPosts] = useState<FeedPost[]>([]);
   const preferences = useUserPreferences();
   const [loading, setLoading] = useState(true);
@@ -33,7 +41,7 @@ export function ForYouPage() {
     let isMounted = true;
     
     async function fetchFeed() {
-      if (!isLoaded) return;
+
       
       setLoading(true);
       setError("");
@@ -67,13 +75,23 @@ export function ForYouPage() {
     return () => {
       isMounted = false;
     };
-  }, [isLoaded, user]);
+  }, []);
+  const myClubs=useMemo(()=>user ? Array.from(new Set([...preferences.followedClubs,...(preferences.fanClub?[preferences.fanClub.name]:[])])):guest,[user,guest,preferences])
+  function toggleClub(name:string){
+    if(user)preferences.toggleFollowedClub(name)
+    else{
+      const next=guest.includes(name)?guest.filter(v=>v!==name):[...guest,name]
+      setGuest(next)
+      try{localStorage.setItem("ttd_guest_clubs",JSON.stringify(next))}catch{setStorageError(true)}
+    }
+  }
 
   const filteredPosts = useMemo(() => {
-    const clubs = [preferences.fanClub?.name,...preferences.followedClubs].filter(Boolean);
+    const clubs = myClubs
+    const matches=(p:FeedPost,c:string)=>p.club?.toLowerCase()===c.toLowerCase()||p.tags?.some(t=>t.toLowerCase()===c.toLowerCase())||p.title.toLowerCase().includes(c.toLowerCase())
     const recent = new Set(preferences.readingHistory.map(p=>p.postId));
-    const ranked = posts.map(p=>{
-      const matchReason = clubs.includes(p.club) ? "Your club" : p.tags?.some(t=>preferences.followedTags.includes(t)) ? "Your topic" : undefined;
+    const ranked = posts.filter(p=>!clubFilter||matches(p,clubFilter)).map(p=>{
+      const matchReason = clubs.some(c=>matches(p,c)) ? "Your club" : p.tags?.some(t=>preferences.followedTags.includes(t)) ? "Your topic" : undefined;
       const score = (matchReason ? 2 : 0) + (recent.has(p.id) ? 0 : 1);
       return {...p,matchReason,score};
     }).sort((a,b)=>b.score-a.score);
@@ -96,7 +114,7 @@ export function ForYouPage() {
       }
       return true;
     });
-  }, [posts, activeFilter, preferences]);
+  }, [posts, activeFilter, preferences,myClubs,clubFilter]);
 
   const hasPreferences = useMemo(() => {
     if (!preferences) return false;
@@ -132,7 +150,7 @@ export function ForYouPage() {
               
               {mounted && isLoaded && !user ? (
                  <p className="mt-3 text-base leading-7 text-[#64748B] dark:text-gray-400">
-                   Sign in to get a personalized feed based on your favorite clubs and reading history. Browse recent stories below.
+                   Choose a club to see its stories. Follow clubs on this device or sign in to use your account preferences.
                  </p>
               ) : hasPreferences ? (
                 <div className="mt-4 flex flex-wrap gap-2 items-center">
@@ -176,6 +194,15 @@ export function ForYouPage() {
             )}
           </div>
 
+          <div className="relative mt-6 flex flex-wrap gap-3 items-center">
+            <select aria-label="Filter by club" className="bg-background border border-border rounded-lg p-3 max-w-full" value={clubFilter} onChange={e=>{setClubFilter(e.target.value);setActiveFilter("All")}}>
+              <option value="">All clubs</option>
+              {Array.from(new Set([...myClubs,...allClubNames])).sort().map(c=><option key={c}>{c}</option>)}
+            </select>
+            {clubFilter&&clubFilter!==preferences.fanClub?.name&&<button className="filter-chip" disabled={!!user&&preferences.loading} onClick={()=>toggleClub(clubFilter)}>{myClubs.includes(clubFilter)?"Unfollow":"Follow"} {clubFilter}</button>}
+            {myClubs.map(c=><button className="filter-chip" key={c} aria-pressed={clubFilter===c} onClick={()=>{setClubFilter(c===clubFilter?"":c);setActiveFilter("All")}}>{c}</button>)}
+            {storageError&&<small>Browser storage is unavailable. Guest preferences may not persist.</small>}
+          </div>
           <div className="relative mt-8 flex flex-wrap gap-2 border-t border-gray-200 pt-6 dark:border-gray-800">
             {(["All", "This week", "Club News", "Transfers", "Tactics"] as FilterType[]).map((filter) => (
               <button
@@ -220,11 +247,11 @@ export function ForYouPage() {
               icon={Sparkles}
               eyebrow="No Results"
               title="Nothing to show"
-              description={activeFilter === "All" ? "There are no posts available at the moment." : `No posts found for ${activeFilter}.`}
+              description={clubFilter ? "No matching stories for "+clubFilter+" in this view." : activeFilter === "All" ? "There are no posts available at the moment." : `No posts found for ${activeFilter}.`}
               action={(
                 <button
                   type="button"
-                  onClick={() => setActiveFilter("All")}
+                  onClick={() => {setActiveFilter("All");setClubFilter("")}}
                   className="rounded-full bg-[#16A34A] px-5 py-3 text-sm font-bold text-white"
                 >
                   Clear Filters

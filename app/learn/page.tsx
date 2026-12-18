@@ -38,6 +38,7 @@ export default async function LearnPage() {
           {groups.filter(g=>posts.some(g.matches)).map(g=><a key={g.key} className="underline underline-offset-4" href={"#"+g.key}>{g.name}</a>)}
         </nav>
         <div className="my-8 flex flex-wrap gap-4">
+          {["Timelines","Compare","Quizzes","Receipts","For-you"].map(name=><Link className="rounded-full border border-border px-5 py-3 font-semibold hover:bg-secondary" key={name} href={"/"+name.toLowerCase()}>{name==="Compare"?"Compare players":name==="For-you"?"Your clubs":name}</Link>)}
           <Link
             href="/glossary"
             className="rounded-full border border-border px-5 py-3 font-semibold hover:bg-secondary"

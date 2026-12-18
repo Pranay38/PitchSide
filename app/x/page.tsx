@@ -1,5 +1,5 @@
 import SocialEdition from "@/app/components/SocialEdition";
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 export const metadata = {
   title: "Beyond the post | The Touchline Dribble",
   robots: { index: false, follow: true },

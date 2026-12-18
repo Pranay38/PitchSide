@@ -31,6 +31,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   // Base routes
   const routes: MetadataRoute.Sitemap = [
+    ...["compare","quizzes","timelines"].map(slug=>({url:baseUrl+"/"+slug,priority:0.7})),
     {
       url: baseUrl,
       changeFrequency: 'always',
