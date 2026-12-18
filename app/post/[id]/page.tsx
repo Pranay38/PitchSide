@@ -565,7 +565,7 @@ export default async function BlogPostPage({ params, searchParams }: Props) {
             </>}
             {isPubliclyVisible(post) && <ReaderSignals postId={post.id} gated={isGated} />}
             {post.edition?.correction && <aside className="my-6 border-l-4 border-primary pl-4"><strong>Correction</strong> {post.edition.correction}</aside>}
-            {!isGated && publicPrediction(post.edition) && <a href="/receipts" className="block py-4 underline">Review this prediction in The Receipts →</a>}
+            {!isGated && publicPrediction(post.edition) && <Link href="/receipts" className="block py-4 underline">Review this prediction in The Receipts →</Link>}
             {isPubliclyVisible(post) && !isGated && <ArticleChannels title={post.title} id={post.id} slug={post.slug} edition={post.edition} author={post.author || "Pranay Agrawal"}
               quote={[post.editorial?.shareQuote,post.editorial?.verdict,post.title].find(t=>t?.trim() && t.length<=200) || post.title.slice(0,200)} />}
             <EditorialReading fallback={readingLink(relatedReading.fallback)} postId={post.id} perspectiveUsesCurrentExplainer={relatedReading.perspectiveUsesCurrentExplainer} background={readingLink(relatedReading.background)} perspective={readingLink(relatedReading.perspective)} />
