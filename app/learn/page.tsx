@@ -1,3 +1,4 @@
+import { topicFor, topics } from "@/app/lib/newsroom";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getPublishedPostsServer } from "@/lib/server-data";
@@ -18,26 +19,9 @@ export default async function LearnPage() {
   const posts = publishedPosts(
     (await getPublishedPostsServer()) as BlogPost[],
   ).filter(isExplainer);
-  const groups = [
-    {
-      name: "Tactics explained",
-      matches: (p: BlogPost) =>
-        !/transfer|squad|rule|competition/i.test(
-          [p.category, ...p.tags].join(" "),
-        ),
-    },
-    {
-      name: "Transfers and squad building",
-      matches: (p: BlogPost) =>
-        /transfer|squad/i.test([p.category, ...p.tags].join(" ")),
-    },
-    {
-      name: "Rules and competitions",
-      matches: (p: BlogPost) =>
-        !/transfer|squad/i.test([p.category, ...p.tags].join(" ")) &&
-        /rule|competition/i.test([p.category, ...p.tags].join(" ")),
-    },
-  ];
+  const groups = [...topics, {key:"other",title:"More explainers"}].map(topic=>({
+    name:topic.title, key:topic.key, matches:(p:BlogPost)=>(topicFor(p)?.key || "other")===topic.key,
+  }));
   return (
     <div className="page-atmosphere min-h-screen">
       <Header />
@@ -50,6 +34,9 @@ export default async function LearnPage() {
           Explore the ideas, decisions and rules that shape football. Start with
           a concept, then see how it connects to the latest talking points.
         </p>
+        <nav aria-label="Guide topics" className="mt-6 flex flex-wrap gap-4">
+          {groups.filter(g=>posts.some(g.matches)).map(g=><a key={g.key} className="underline underline-offset-4" href={"#"+g.key}>{g.name}</a>)}
+        </nav>
         <div className="my-8 flex flex-wrap gap-4">
           <Link
             href="/glossary"
@@ -67,7 +54,7 @@ export default async function LearnPage() {
         {groups.map((group) => {
           const items = posts.filter(group.matches);
           return items.length > 0 ? (
-            <section key={group.name} className="mt-14">
+            <section key={group.name} id={group.key} className="mt-14 scroll-mt-28">
               <h2 className="font-headline text-3xl mb-6">{group.name}</h2>
               <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
                 {items.map((post) => (

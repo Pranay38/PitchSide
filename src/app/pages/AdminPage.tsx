@@ -43,6 +43,7 @@ import type { SupplementalEvent } from "../lib/siteSettingsStorage";
 
 import dynamic from 'next/dynamic';
 
+const PrivateDesk = dynamic(() => import("../components/admin/PrivateDesk"));
 const AdminStoriesTab = dynamic(() => import('../components/admin/AdminStoriesTab').then(m => m.AdminStoriesTab));
 const AdminCollectionsTab = dynamic(() => import('../components/admin/AdminCollectionsTab').then(m => m.AdminCollectionsTab));
 const AdminDebatesTab = dynamic(() => import('../components/admin/AdminDebatesTab').then(m => m.AdminDebatesTab));
@@ -64,13 +65,14 @@ const AdminPostsTab = dynamic(() => import('../components/admin/AdminPostsTab').
 const AdminWeeklyRoundupTab = dynamic(() => import('../components/admin/AdminWeeklyRoundupTab').then(m => m.AdminWeeklyRoundupTab));
 
 type View = "list" | "create" | "edit";
-type Tab = "notifications" | "pots" | "posts" | "stories" | "collections" | "debates" | "run-in" | "title-race" | "weekly-roundup" | "on-this-day" | "settings" | "polls" | "newsletter" | "analytics" | "carousel-generator" | "quick-take-video" | "draft-assistant" | "tweet-generator" | "calendar";
+type Tab = "newsroom" | "notifications" | "pots" | "posts" | "stories" | "collections" | "debates" | "run-in" | "title-race" | "weekly-roundup" | "on-this-day" | "settings" | "polls" | "newsletter" | "analytics" | "carousel-generator" | "quick-take-video" | "draft-assistant" | "tweet-generator" | "calendar";
 
 
 export function AdminPage() {
     const queryClient = useQueryClient();
     const navigate = useNavigate();
         const [view, setView] = useState<View>("list");
+    const [visitedDesk, setVisitedDesk] = useState(false);
     const [activeTab, setActiveTab] = useState<Tab>("notifications");
     const [targetCarouselText, setTargetCarouselText] = useState("");
     const [showDebateEditor, setShowDebateEditor] = useState(false);
@@ -719,6 +721,12 @@ export function AdminPage() {
                         <Bell className="w-4 h-4" /> Notifications
                     </button>
                     <button
+                        onClick={() => { setVisitedDesk(true); setActiveTab("newsroom"); }}
+                        className={`px-4 py-2 text-sm font-medium rounded-lg flex items-center gap-2 transition-colors shrink-0 ${activeTab === "newsroom" ? "bg-[#16A34A] text-white" : "text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800"}`}
+                    >
+                        <Newspaper className="w-4 h-4" /> Newsroom
+                    </button>
+                    <button
                         onClick={() => setActiveTab("pots")}
                         className={`px-4 py-2 text-sm font-medium rounded-lg flex items-center gap-2 transition-colors shrink-0 ${activeTab === "pots" ? "bg-[#16A34A] text-white" : "text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800"}`}
                     >
@@ -830,6 +838,7 @@ export function AdminPage() {
                 </div>
 
                 {/* POSTS TAB */}
+                {visitedDesk && <div hidden={activeTab !== "newsroom"}><PrivateDesk posts={posts} /></div>}
                 {activeTab === "posts" && (
                     <>
                         <AdminPostsTab

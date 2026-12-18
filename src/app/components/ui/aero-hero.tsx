@@ -6,12 +6,12 @@ import { Link } from "@/lib/router-compat";
 import type { BlogPost } from "../../data/posts";
 import styles from "./kickoff.module.css";
 
-export default function AeroHero({ post }: { post: BlogPost }) {
+export default function AeroHero({ post, href }: { post: BlogPost; href?: string }) {
   const [failed, setFailed] = useState("");
   const cover = post.coverImage && post.coverImage !== failed;
   return (
     <section className="mx-auto max-w-7xl px-4 sm:px-6 pt-5 md:pt-8">
-      <Link to={`/post/${post.slug || post.id}`} className={styles.feature}>
+      <Link to={href || `/post/${post.slug || post.id}`} className={styles.feature}>
         <div className={styles.copy}>
           <div className={styles.label}>
             <span>0′</span> Kick-off

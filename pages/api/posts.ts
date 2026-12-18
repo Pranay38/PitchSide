@@ -1,3 +1,5 @@
+import { EditionSchema } from "../../src/app/lib/schemas";
+import { editionError } from "../../src/app/lib/newsroom";
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { applyCors, checkRateLimit, requireAuth, hasAdminAuth } from "../../server/utils/security";
 import { ObjectId } from "mongodb";
@@ -152,6 +154,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         if (req.method === "POST") {
             if (!(await requireAuth(req, res))) return;
             const postData = { ...req.body };
+            if (postData.edition !== undefined) {
+                const parsed = EditionSchema.safeParse(postData.edition);
+                if (!parsed.success || (!postData.isDraft && editionError(parsed.data))) {
+                    return res.status(400).json({ error: "Check the distribution links and prediction fields." });
+                }
+            }
             const id = Date.now().toString();
             if (postData.previewToken == null) delete postData.previewToken;
             if (postData.publishAt == null) delete postData.publishAt;
@@ -198,6 +206,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
             if (!id) return res.status(400).json({ error: "Missing post id" });
 
             const existing = await collection.findOne(buildIdFilter(id));
+            if (updates.edition !== undefined || updates.isDraft === false) {
+                const parsed = EditionSchema.optional().safeParse(updates.edition === undefined ? existing?.edition : updates.edition);
+                if (!parsed.success || (!(updates.isDraft ?? existing?.isDraft) && parsed.data && editionError(parsed.data))) {
+                    return res.status(400).json({ error: "Check the distribution links and prediction fields." });
+                }
+            }
             
             if (existing) {
                 try {
@@ -206,6 +220,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
                     await postVersionsCollection.insertOne({
                         postId: id,
                         version: currentVersionCount + 1,
+                        edition: existing.edition,
                         title: existing.title,
                         content: existing.content,
                         excerpt: existing.excerpt,
@@ -218,7 +233,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
                 }
             }
 
-            const setUpdates = { ...updates } as Record<string, any>;
+            const setUpdates = { ...updates, updatedAt: new Date().toISOString() } as Record<string, any>;
             const unsetUpdates: Record<string, "" | 1> = {};
 
             // Auto-generate preview token for drafts that don't have one

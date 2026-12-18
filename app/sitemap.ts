@@ -1,3 +1,4 @@
+import { publicPrediction } from "@/app/lib/newsroom";
 import { validContentDate } from "@/app/lib/publication";
 import type { MetadataRoute } from 'next';
 import { getPublishedPostsServer, getSiteSettingsServer, getStoriesServer } from '@/lib/server-data';
@@ -71,6 +72,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${baseUrl}/subscribe`, priority: 0.6, changeFrequency: 'monthly' as const },
     { url: `${baseUrl}/about`, priority: 0.5, changeFrequency: 'monthly' as const },
   ];
+
+  if (posts.some(p=>publicPrediction(p.edition))) routes.push({url:baseUrl+"/receipts",priority:0.6,changeFrequency:"weekly"});
 
   // Article pages
   const postRoutes = posts.map((post: any) => ({

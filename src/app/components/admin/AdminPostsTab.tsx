@@ -2,6 +2,8 @@
 
 import { useState, useRef, Dispatch, SetStateAction } from "react";
 import { Plus, Eye, Edit3, Trash2, Send, Image as ImageIcon, Download, Upload } from "lucide-react";
+import { ChannelDesk } from "./ChannelDesk";
+import { editionError } from "../../lib/newsroom";
 import { toast } from "sonner";
 import type { BlogPost } from "../../data/posts";
 import { exportPostsAsJSON, getPostByIdAsync, importPostsFromJSON, updatePostAsync } from "../../lib/postStorage";
@@ -39,6 +41,7 @@ export function AdminPostsTab({
     const importFileRef = useRef<HTMLInputElement>(null);
 
     const handleTogglePublish = async (post: BlogPost, checked: boolean) => {
+        if (checked && post.edition && editionError(post.edition)) { toast.error(editionError(post.edition)); return; }
         setTogglingPostId(post.id);
         try {
             const isDraft = !checked;
@@ -96,6 +99,7 @@ export function AdminPostsTab({
 
     return (
         <>
+            <ChannelDesk posts={posts} edit={handleEditPost} />
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6 relative z-[2]">
                 <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
                     <button onClick={() => setView("create")} className="flex items-center gap-2 px-4 py-2 bg-[#16A34A] text-white rounded-lg font-medium text-sm hover:bg-[#15803d] active:scale-95 transition-all">

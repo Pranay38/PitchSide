@@ -5,16 +5,19 @@ import { trackContentEvent } from "../lib/analytics";
 type ReadingLink = Pick<BlogPost, "id" | "slug" | "title">;
 export function EditorialReading({
   postId,
+  fallback,
   background,
   perspective,
   perspectiveUsesCurrentExplainer = false,
 }: {
   postId: string;
+  fallback?: ReadingLink;
   background?: ReadingLink;
   perspective?: ReadingLink;
   perspectiveUsesCurrentExplainer?: boolean;
 }) {
   const links = [
+    { post: fallback, label: "Read next", placement: "Read next" },
     { post: background, label: "Understand the background", placement: "Understand the background" },
     { post: perspective, label: perspectiveUsesCurrentExplainer ? "See this idea in an argument" : "Explore a related argument", placement: "Another perspective" },
   ].filter((item) => item.post);

@@ -1,4 +1,5 @@
 export interface BlogPost {
+  edition?: import("../lib/newsroom").Edition;
   id: string;
   contentKind?: "opinion" | "explainer" | null;
   editorial?: { verdict?: string; evidence?: { text: string; sourceUrl?: string }[]; counterargument?: string; backgroundPostId?: string; shareQuote?: string };

@@ -1,5 +1,7 @@
 "use client";
 
+import { EditionPanel } from "./editor/EditionPanel";
+import { editionError, type Edition } from "../lib/newsroom";
 import { EditorialSettings } from "./editor/EditorialSettings";
 import { useState, useEffect, useMemo, useRef } from "react";
 import type { BlogPost } from "../data/posts";
@@ -102,6 +104,7 @@ export function PostEditor({ post, allPosts, onSave, onCancel }: PostEditorProps
     const [useHotTakes, setUseHotTakes] = useState(!!(post?.hotTakes && post.hotTakes.length > 0));
     const [armchairRatings, setArmchairRatings] = useState<{name: string; position: string; authorRating: number; imageUrl?: string}[]>(post?.armchairRatings || []);
     const [useArmchairRatings, setUseArmchairRatings] = useState(!!(post?.armchairRatings && post.armchairRatings.length > 0));
+    const [edition, setEdition] = useState<Edition>(post?.edition || {});
     const [seriesName, setSeriesName] = useState(post?.seriesName || "");
     const [seriesOrder, setSeriesOrder] = useState<number | "">(post?.seriesOrder ?? "");
     const [publishAt, setPublishAt] = useState(post?.publishAt || "");
@@ -237,6 +240,7 @@ export function PostEditor({ post, allPosts, onSave, onCancel }: PostEditorProps
             relatedPostIds: relatedPostIds.length > 0 ? relatedPostIds : undefined,
             syndication: Object.keys(syndication).length > 0 ? syndication : undefined,
             gatekeepPoint: gatekeepPoint === "" ? undefined : gatekeepPoint,
+            edition,
             articleCta,
         };
     };
@@ -287,6 +291,7 @@ export function PostEditor({ post, allPosts, onSave, onCancel }: PostEditorProps
     const handlePublish = async () => {
         if (submitAction || saveStatus === "saving") return;
         if (!validate()) return;
+        if (editionError(edition)) { toast.error(editionError(edition)); return; }
 
         clearPendingAutoSave();
         setSubmitAction("publish");
@@ -331,7 +336,7 @@ export function PostEditor({ post, allPosts, onSave, onCancel }: PostEditorProps
     }, [
         title, excerpt, content, coverImage, club, category, tags, contentKind, editorial,
         thisWeek, mustRead, editorPick, mainStory, mediaUrl, audioUrl, playerName,
-        usePoll, poll, seriesName, seriesOrder, publishAt, relatedPostIds, articleCta, submitAction
+        usePoll, poll, seriesName, seriesOrder, publishAt, relatedPostIds, articleCta, edition, submitAction
     ]);
 
     useEffect(() => {
@@ -438,6 +443,10 @@ export function PostEditor({ post, allPosts, onSave, onCancel }: PostEditorProps
                                     errors={errors}
                                 />
 
+                                <EditionPanel value={edition} change={setEdition} seriesName={seriesName} setSeriesName={setSeriesName}
+                                    checks={{Headline: !!title.trim(), Excerpt: !!excerpt.trim(), Cover: !!coverImage, "Article text": !!content.replace(/<[^>]*>/g,"").trim(),
+                                    "Source included": /href=["']https?:/i.test(content) || !!editorial.evidence?.some(e => e.sourceUrl?.startsWith("https://")),
+                                    "Related reading": !!relatedPostIds.length || !!editorial.backgroundPostId, "Topic tags": !!tags.length}} />
                                 <EditorialSettings kind={contentKind} setKind={setContentKind} editorial={editorial} setEditorial={setEditorial} posts={allPosts || []} currentId={post?.id} />
 
                                 <MetaSettings

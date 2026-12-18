@@ -1,5 +1,5 @@
 /** Shared, allowlisted analytics data. Never include email, user IDs or raw URLs. */
-export const GROWTH_EVENTS = ["cta_view", "cta_subscribe", "cta_already_subscribed", "cta_subscribe_failed", "cta_support_click"] as const;
+export const GROWTH_EVENTS = ["article_read", "second_read", "article_end", "return_read", "cta_view", "cta_subscribe", "cta_already_subscribed", "cta_subscribe_failed", "cta_support_click"] as const;
 export type GrowthEventName = typeof GROWTH_EVENTS[number];
 export type ReaderState = "subscriber" | "signed_in" | "guest";
 export const CAMPAIGN_KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_content"] as const;
