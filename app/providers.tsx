@@ -32,13 +32,13 @@ export function Providers({ children }: { children: React.ReactNode }) {
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
           <UserPreferencesProvider>
           <QueryClientProvider client={queryClient}>
+            {/* Keep the content root ahead of client-only search-param boundaries.
+                Streaming their fallbacks first can advance the hydration cursor. */}
+            <div className="pb-16 sm:pb-0">{children}</div>
             <Suspense fallback={null}>
               <GrowthAttribution />
             </Suspense>
-            <Suspense fallback={null}>
-              <OfflineIndicator />
-            </Suspense>
-            <div className="pb-16 sm:pb-0">{children}</div>
+            <OfflineIndicator />
             <Suspense fallback={null}>
               <MobileBottomNav />
             </Suspense>
