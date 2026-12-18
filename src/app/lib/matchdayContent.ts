@@ -140,7 +140,7 @@ export function selectRelatedReading(post: BlogPost, posts: BlogPost[]) {
   const available = publishedPosts(posts).filter((p) => p.id !== post.id);
   const relevant = available.filter(
     (p) =>
-      (post.club && p.club === post.club) ||
+      (post.club && post.club !== "General" && p.club === post.club) ||
       (p.tags || []).some((tag) => (post.tags || []).includes(tag)),
   );
   const curated = (post.relatedPostIds || [])
@@ -154,6 +154,7 @@ export function selectRelatedReading(post: BlogPost, posts: BlogPost[]) {
   const perspective = [...curated, ...referencingOpinions, ...relevant].find(
     (p) => p.id !== background?.id && isOpinion(p),
   );
+  const next = perspective || [...curated, ...relevant, ...available].find(p=>p.id !== background?.id);
   const perspectiveUsesCurrentExplainer = isExplainer(post) && perspective?.editorial?.backgroundPostId === post.id;
-  return { background, perspective, perspectiveUsesCurrentExplainer };
+  return { background, perspective, fallback: perspective ? undefined : next, perspectiveUsesCurrentExplainer };
 }

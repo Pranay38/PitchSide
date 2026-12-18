@@ -18,7 +18,7 @@ export function CookieBanner() {
 
   const handleAccept = () => {
     localStorage.setItem("pitchside_cookie_consent", "accepted");
-    // Here you would typically initialize Google Analytics / AdSense scripts dynamically
+    window.dispatchEvent(new Event("ttd-consent"));
     setIsVisible(false);
   };
 

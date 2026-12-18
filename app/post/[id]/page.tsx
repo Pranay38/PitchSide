@@ -1,3 +1,8 @@
+import Image from "next/image";
+import { Clock, Tag } from "lucide-react";
+import { ArticleChannels } from "@/app/components/ArticleChannels";
+import { ReaderSignals } from "@/app/components/ReaderSignals";
+import { publicPrediction, channelUrl } from "@/app/lib/newsroom";
 import { articleAuthor, publicationPublisher, serializeJsonLd } from "@/app/lib/publication";
 import { EditorialReading } from "@/app/components/EditorialReading";
 import { selectRelatedReading } from "@/app/lib/matchdayContent";
@@ -9,9 +14,9 @@ import { parseHtmlOnServer } from "@/lib/serverHtmlParser";
 import { Header } from "@/app/components/Header";
 import { Footer } from "@/app/components/Footer";
 import { Breadcrumbs } from "@/app/components/Breadcrumbs";
-import { Clock, Tag } from "lucide-react";
+
 import Link from "next/link";
-import Image from "next/image";
+
 import { topicPath } from "@/app/lib/contentPaths";
 import { 
   getArticleContentModel, 
@@ -544,6 +549,8 @@ export default async function BlogPostPage({ params, searchParams }: Props) {
               />
             )}
 
+
+            {channelUrl(post.edition?.reel,"reel") && <a className="mt-4 inline-block font-semibold underline underline-offset-4" href={channelUrl(post.edition?.reel,"reel")}>Watch the Reel on Instagram ↗</a>}
             {post.editorial?.verdict && <aside className="my-8 rounded-2xl border border-border bg-secondary/40 p-6" aria-label="Our verdict"><p className="text-xs font-bold uppercase tracking-widest text-primary">Our verdict</p><p className="mt-3 font-headline text-2xl text-foreground">{post.editorial.verdict}</p></aside>}
             {/* Content Renderer (Renders static HTML for crawlers, hydrating glossary on mount) */}
             <PostEmbedHydrationClient>
@@ -556,7 +563,12 @@ export default async function BlogPostPage({ params, searchParams }: Props) {
               {!!post.editorial?.evidence?.filter((item: { text: string }) => item.text.trim()).length && <section className="my-10" aria-label="Why we think this"><h2 className="font-headline text-2xl mb-4">Why we think this</h2><ul className="space-y-4 list-disc pl-5">{post.editorial.evidence.filter((item: { text: string }) => item.text.trim()).map((item: { text: string; sourceUrl?: string }, index: number) => <li key={index}>{item.text}{item.sourceUrl && /^https?:\/\//i.test(item.sourceUrl) && <a className="ml-2 text-primary underline" href={item.sourceUrl} target="_blank" rel="noopener noreferrer">Source {index + 1}</a>}</li>)}</ul></section>}
               {post.editorial?.counterargument && <section className="my-10 rounded-2xl border border-border p-6"><h2 className="font-headline text-2xl mb-3">The strongest counterargument</h2><p className="leading-relaxed">{post.editorial.counterargument}</p></section>}
             </>}
-            <EditorialReading postId={post.id} perspectiveUsesCurrentExplainer={relatedReading.perspectiveUsesCurrentExplainer} background={readingLink(relatedReading.background)} perspective={readingLink(relatedReading.perspective)} />
+            {isPubliclyVisible(post) && <ReaderSignals postId={post.id} gated={isGated} />}
+            {post.edition?.correction && <aside className="my-6 border-l-4 border-primary pl-4"><strong>Correction</strong> {post.edition.correction}</aside>}
+            {!isGated && publicPrediction(post.edition) && <a href="/receipts" className="block py-4 underline">Review this prediction in The Receipts →</a>}
+            {isPubliclyVisible(post) && !isGated && <ArticleChannels title={post.title} id={post.id} slug={post.slug} edition={post.edition} author={post.author || "Pranay Agrawal"}
+              quote={[post.editorial?.shareQuote,post.editorial?.verdict,post.title].find(t=>t?.trim() && t.length<=200) || post.title.slice(0,200)} />}
+            <EditorialReading fallback={readingLink(relatedReading.fallback)} postId={post.id} perspectiveUsesCurrentExplainer={relatedReading.perspectiveUsesCurrentExplainer} background={readingLink(relatedReading.background)} perspective={readingLink(relatedReading.perspective)} />
             <ArticleEndCTA postId={post.id} club={post.club} config={post.articleCta} />
 
             {/* Hot Take Heat Index — interactive polls from the editor */}

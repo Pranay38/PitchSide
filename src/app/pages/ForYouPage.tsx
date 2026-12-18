@@ -1,5 +1,7 @@
 "use client";
 import { useEffect, useState, useMemo } from "react";
+import { useUserPreferences } from "../hooks/useUserPreferences";
+import { publishedPosts } from "../lib/matchdayContent";
 import { useUser } from "@clerk/nextjs";
 import { Link } from "@/lib/router-compat";
 import { Sparkles, UserCircle, RefreshCw } from "lucide-react";
@@ -14,12 +16,12 @@ interface FeedPost extends BlogPost {
   matchReason?: string;
 }
 
-type FilterType = "All" | "Club News" | "Transfers" | "Tactics";
+type FilterType = "This week" | "All" | "Club News" | "Transfers" | "Tactics";
 
 export function ForYouPage() {
   const { user, isLoaded } = useUser();
   const [posts, setPosts] = useState<FeedPost[]>([]);
-  const [preferences, setPreferences] = useState<any>(null);
+  const preferences = useUserPreferences();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [activeFilter, setActiveFilter] = useState<FilterType>("All");
@@ -34,7 +36,7 @@ export function ForYouPage() {
       setError("");
       
       try {
-        const url = user ? `/api/for-you?userId=${user.id}` : '/api/for-you';
+        const url = "/api/posts?summary=1";
         const res = await fetch(url);
         
         if (!res.ok) {
@@ -45,8 +47,7 @@ export function ForYouPage() {
         
         if (!isMounted) return;
         
-        setPosts(data.posts || []);
-        setPreferences(data.preferences);
+        setPosts(publishedPosts(data));
       } catch (err: any) {
         if (isMounted) {
           setError(err.message || "An error occurred");
@@ -66,9 +67,17 @@ export function ForYouPage() {
   }, [isLoaded, user]);
 
   const filteredPosts = useMemo(() => {
-    if (activeFilter === "All") return posts;
+    const clubs = [preferences.fanClub?.name,...preferences.followedClubs].filter(Boolean);
+    const recent = new Set(preferences.readingHistory.map(p=>p.postId));
+    const ranked = posts.map(p=>{
+      const matchReason = clubs.includes(p.club) ? "Your club" : p.tags?.some(t=>preferences.followedTags.includes(t)) ? "Your topic" : undefined;
+      const score = (matchReason ? 2 : 0) + (recent.has(p.id) ? 0 : 1);
+      return {...p,matchReason,score};
+    }).sort((a,b)=>b.score-a.score);
+    if (activeFilter === "This week") return ranked.filter(p=>Date.parse(p.publishAt || p.date)>=Date.now()-7*86400000);
+    if (activeFilter === "All") return ranked;
     
-    return posts.filter(post => {
+    return ranked.filter(post => {
       const tags = post.tags?.map(t => t.toLowerCase()) || [];
       const club = (post.club || "").toLowerCase();
       
@@ -84,7 +93,7 @@ export function ForYouPage() {
       }
       return true;
     });
-  }, [posts, activeFilter]);
+  }, [posts, activeFilter, preferences]);
 
   const hasPreferences = useMemo(() => {
     if (!preferences) return false;
@@ -120,7 +129,7 @@ export function ForYouPage() {
               
               {isLoaded && !user ? (
                  <p className="mt-3 text-base leading-7 text-[#64748B] dark:text-gray-400">
-                   Sign in to get a personalized feed based on your favorite clubs and reading history. Currently showing trending stories.
+                   Sign in to get a personalized feed based on your favorite clubs and reading history. Browse recent stories below.
                  </p>
               ) : hasPreferences ? (
                 <div className="mt-4 flex flex-wrap gap-2 items-center">
@@ -165,7 +174,7 @@ export function ForYouPage() {
           </div>
 
           <div className="relative mt-8 flex flex-wrap gap-2 border-t border-gray-200 pt-6 dark:border-gray-800">
-            {(["All", "Club News", "Transfers", "Tactics"] as FilterType[]).map((filter) => (
+            {(["All", "This week", "Club News", "Transfers", "Tactics"] as FilterType[]).map((filter) => (
               <button
                 key={filter}
                 onClick={() => setActiveFilter(filter)}

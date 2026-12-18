@@ -4,6 +4,7 @@
  * degrades gracefully instead of crashing the UI.
  */
 import { z } from "zod";
+import { outcomes } from "./newsroom";
 
 const nullableOptionalString = z.string().nullable().optional().transform((value) => value ?? undefined);
 const nullableOptionalBoolean = z.boolean().nullable().optional().transform((value) => value ?? undefined);
@@ -38,7 +39,22 @@ export type ValidatedDailyFeatures = z.infer<typeof DailyFeaturesSchema>;
 
 // ── Blog Post (from /api/posts) ────────────────────────────────
 
+export const EditionSchema = z.object({
+  reel: z.string().max(2048).optional(),
+  x: z.string().max(2048).optional(),
+  substack: z.string().max(2048).optional(),
+  reelDate: z.union([z.literal(""),z.string().date()]).optional(),
+  reviewDate: z.union([z.literal(""),z.string().date()]).optional(),
+  correction: z.string().max(1200).optional(),
+  prediction: z.string().max(600).optional(),
+  outcome: z.enum(outcomes).optional(),
+  explanation: z.string().max(1500).optional(),
+  topic: z.string().max(50).optional(),
+}).strict();
+
 export const BlogPostSchema = z.object({
+  edition: EditionSchema.optional(),
+  updatedAt: nullableOptionalString,
   id: z.string(),
   title: z.string().default("Untitled"),
   excerpt: z.string().default(""),

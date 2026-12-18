@@ -41,7 +41,9 @@ interface GrowthEntry {
     cumulativeTotal: number;
 }
 
+import { ChannelReport, type ChannelRow } from "./ChannelReport";
 interface AnalyticsData {
+    channels?: ChannelRow[];
     kpis: {
         totalSubscribers: number;
         totalPosts: number;
@@ -218,6 +220,7 @@ export function AdminAnalyticsTab() {
                 </button>
             </div>
 
+            <ChannelReport rows={data.channels || []} />
             {/* KPIs Grid */}
             <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
                 <KpiCard icon={Users} label="Subscribers" value={formatNumber(kpis.totalSubscribers)} iconBg="bg-blue-50 dark:bg-blue-500/10" iconColor="text-blue-500" />
