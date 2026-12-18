@@ -13,6 +13,7 @@ import { StoryFeatureCard } from "../components/StoryFeatureCard";
 import { ArticleCard } from "../components/ui/blog-post-card";
 import { QuickTakesSection } from "../components/QuickTakesSection";
 import { InlineNewsletterCard } from "../components/InlineNewsletterCard";
+import { OneLineNewsletter } from "../components/OneLineNewsletter";
 import { PageState } from "../components/PageState";
 import { MatchdayLiveStrip, type MatchdayLiveData } from "../components/MatchdayLiveStrip";
 import {
@@ -58,9 +59,10 @@ function ReadingSection({
   linkLabel: string;
   placement: string;
 }) {
+  if (!posts.length) return null;
   return (
     <section
-      className="py-24 md:py-32"
+      className="py-8 md:py-12"
       aria-label={title}
       onClickCapture={(event) => {
         const anchor = (event.target as HTMLElement).closest("a");
@@ -71,16 +73,7 @@ function ReadingSection({
           });
       }}
     >
-      <SectionMarker minute={minute} label={title} />
-      <div className="mb-12 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h2 className="text-4xl sm:text-5xl font-headline font-bold tracking-tight text-foreground">
-            {title}
-          </h2>
-          <p className="mt-3 text-lg text-muted-foreground max-w-2xl">
-            {description}
-          </p>
-        </div>
+      <SectionMarker minute={minute} label={title}>
         <Link
           to={href}
           className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-primary hover:text-primary/80 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4"
@@ -88,19 +81,14 @@ function ReadingSection({
           {linkLabel}
           <ArrowRight className="h-4 w-4" />
         </Link>
-      </div>
-      
-      {!posts.length ? (
-        <div className="w-full py-12 rounded-xl border border-dashed border-border bg-card/50 flex flex-col items-center justify-center text-center">
-          <p className="text-muted-foreground">More content arriving before the next whistle.</p>
-        </div>
-      ) : (
-        <div className={`grid gap-6 md:grid-cols-2 ${posts.length === 3 ? "xl:grid-cols-[2fr_1fr]" : ""}`}>
-          {posts.map((post, index) => (
+      </SectionMarker>
+      <p className="mb-6 text-muted-foreground">{description}</p>
+      <div className={`grid gap-6 md:grid-cols-2 ${posts.length === 3 ? "lg:grid-cols-3" : ""}`}>
+          {posts.map((post) => (
             <Link
               key={post.id}
               to={`/post/${post.slug || post.id}`}
-              className={`block h-full group focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 ${posts.length === 3 && index === 0 ? "xl:row-span-2" : ""}`}
+              className={`block h-full group focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4`}
             >
               <ArticleCard
                 headline={post.title}
@@ -115,7 +103,6 @@ function ReadingSection({
             </Link>
           ))}
         </div>
-      )}
     </section>
   );
 }
@@ -165,7 +152,6 @@ export function HomePage({
       />
       <Header />
       <main>
-        <p className="mx-auto max-w-7xl px-4 pt-6 text-sm leading-relaxed text-muted-foreground lg:px-6">{PUBLICATION_DESCRIPTION}</p>
         {content.hero && (
           <div
             onClickCapture={(event) => {
@@ -176,17 +162,11 @@ export function HomePage({
                 });
             }}
           >
-            <div className="mx-auto max-w-7xl px-4 lg:px-6 pt-10">
-              <SectionMarker
-                minute="0′"
-                label="Kick-off · The Big Talking Point"
-              />
-            </div>
             <AeroHero post={content.hero} />
           </div>
         )}
         {matchdayLive && <MatchdayLiveStrip data={matchdayLive} />}
-        <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto w-full max-w-7xl px-4 sm:px-6">
           {!hasContent && (
             <PageState
               icon={Newspaper}
@@ -200,9 +180,9 @@ export function HomePage({
               description="Football opinions, useful explainers, and a monthly story."
             />
           )}
-          {true && (
+          {content.verdicts.length > 0 && (
             <section
-              className="py-24 md:py-32"
+              className="py-8 md:py-12"
               aria-label="Our Verdict"
               onClickCapture={(event) => {
                 const anchor = (event.target as HTMLElement).closest("a");
@@ -213,10 +193,15 @@ export function HomePage({
                   });
               }}
             >
-              <SectionMarker minute="15′" label="Our Verdict" />
+              <SectionMarker minute="15′" label="Our Verdict">
+                <Link to="/archive?kind=opinion" className="inline-flex items-center gap-2 text-sm font-bold hover:underline">
+                  All opinions <ArrowRight />
+                </Link>
+              </SectionMarker>
               <QuickTakesSection posts={content.verdicts} selected />
             </section>
           )}
+          <OneLineNewsletter placement="homepage_after_verdicts" />
           <ReadingSection
             minute="30′"
             title="Understand the Game"
@@ -226,9 +211,9 @@ export function HomePage({
             linkLabel="Explore the explainers"
             placement="understand"
           />
-          {true && (
+          {content.monthlyStory && (
             <section
-              className="py-24 md:py-32"
+              className="py-8 md:py-12"
               aria-labelledby="monthly-story-heading"
               onClickCapture={(event) => {
                 if ((event.target as HTMLElement).closest("a"))
@@ -293,10 +278,10 @@ export function HomePage({
             linkLabel="Explore the archive"
             placement="archive"
           />
-          <section className="py-24 md:py-32" aria-label="Added Time">
-          <SectionMarker minute="90′" label="Added Time · Support & Subscribe" />
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            {!preferencesLoading && !newsletterOptIn ? (
+          <section className="py-8 md:py-12" aria-label="Added Time">
+          <SectionMarker minute="90′" label="Added Time · The Weekly Whistle" />
+          <div className="max-w-3xl mx-auto">
+            {preferencesLoading ? <p role="status">Checking your subscription…</p> : !newsletterOptIn ? (
               <div className="lg:col-span-2 h-full">
                 <InlineNewsletterCard
                   placement="homepage"
@@ -312,21 +297,6 @@ export function HomePage({
               </div>
             )}
             
-            <div className="rounded-2xl border border-slate-800 bg-slate-950 p-6 sm:p-8 flex flex-col justify-center items-start shadow-xl relative overflow-hidden group">
-              <div className="absolute -right-12 -top-12 w-40 h-40 bg-primary/10 rounded-full blur-3xl animate-pulse group-hover:bg-primary/20 transition-all duration-700"></div>
-              <h3 className="text-xl font-headline font-bold text-white relative z-10">Keep the Pitch Green</h3>
-              <p className="mt-2 text-sm text-slate-400 mb-6 relative z-10">
-                The Touchline Dribble is independent. If you enjoy the tactical deep dives, a small contribution helps keep the servers running.
-              </p>
-              <a 
-                href="https://rzp.io/l/your-link-here" 
-                target="_blank" 
-                rel="noopener noreferrer" 
-                className="relative z-10 inline-flex items-center justify-center rounded-full bg-primary px-6 py-3 text-sm font-bold text-white transition-all duration-300 hover:-translate-y-1 hover:shadow-lg hover:shadow-primary/25 active:scale-[0.98] w-full sm:w-auto"
-              >
-                Support via Razorpay
-              </a>
-            </div>
           </div>
         </section>
         </div>
@@ -335,4 +305,3 @@ export function HomePage({
     </div>
   );
 }
-// Cache buster: force Webpack rebuild

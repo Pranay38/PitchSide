@@ -29,8 +29,7 @@ export function MobileBottomNav() {
 
     return (
         <nav className="fixed bottom-4 left-4 right-4 z-50 sm:hidden">
-            {/* Premium Glass Bar */}
-            <div className="glass-card rounded-2xl shadow-lg border border-border pb-[max(0rem,calc(env(safe-area-inset-bottom)-1rem))]">
+            <div className="bg-[#082e25] rounded-2xl shadow-lg border border-border pb-[max(0rem,calc(env(safe-area-inset-bottom)-1rem))]">
                 <div className="flex items-center justify-around px-2 py-2">
                     {tabs.map((tab) => {
                         const isActive = tab.to === "/"
@@ -41,10 +40,11 @@ export function MobileBottomNav() {
                             <Link
                                 key={tab.to}
                                 to={tab.to}
-                                className={`flex flex-col items-center gap-1 px-3 py-1.5 rounded-2xl transition-all duration-300 min-w-[56px] ${
+                                aria-current={isActive ? "page" : undefined}
+                                className={`flex flex-col items-center gap-1 px-1 py-1.5 rounded-2xl transition-all duration-300 min-w-[56px] ${
                                     isActive
-                                        ? "text-[#16A34A] bg-[#16A34A]/5"
-                                        : "text-gray-400 dark:text-slate-400 active:scale-95 hover:bg-black/5 dark:hover:bg-white/5"
+                                        ? "text-[#c4f877] bg-[#c4f877]/5"
+                                        : "text-white active:scale-95 hover:bg-black/5 dark:hover:bg-white/5"
                                 }`}
                             >
                                 <div className="relative">
@@ -54,11 +54,11 @@ export function MobileBottomNav() {
                                         }`}
                                     />
                                     {isActive && (
-                                        <div className="absolute -bottom-[6px] left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-[#16A34A]" />
+                                        <div className="absolute -bottom-[6px] left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-[#c4f877]" />
                                     )}
                                 </div>
-                                <span className={`text-[10px] font-bold tracking-wide leading-tight transition-all duration-200 ${
-                                    isActive ? "text-[#16A34A]" : ""
+                                <span className={`text-[11px] font-bold tracking-wide leading-tight transition-all duration-200 ${
+                                    isActive ? "text-[#c4f877]" : ""
                                 }`}>
                                     {tab.label}
                                 </span>
