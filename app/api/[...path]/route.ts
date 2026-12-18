@@ -32,6 +32,7 @@ import pushHandler from "../../../_api/push";
 import reactHandler from "../../../_api/react";
 import standingsHandler from "../../../_api/standings";
 import storiesHandler from "../../../_api/stories";
+import newsroomHandler from "../../../server/endpoints/newsroom";
 import sysHandler from "../../../_api/sys";
 
 
@@ -58,6 +59,7 @@ const DIRECT_HANDLERS: Record<string, (req: any, res: any) => Promise<any>> = {
   likes: likesHandler,
   fixtures: fixturesHandler,
   news: newsHandler,
+  newsroom: newsroomHandler,
   push: pushHandler,
   react: reactHandler,
   standings: standingsHandler,

@@ -190,24 +190,24 @@ export function Header({ onChangeClub, favoriteClub }: HeaderProps) {
           isScrolled ? "py-2" : "py-3.5"
         }`}>
           {/* Logo */}
-          <Link to="/" className="group flex items-center gap-2.5 flex-shrink-0">
+          <Link to="/" className="group flex items-center gap-2.5 min-w-0 sm:shrink-0">
             <div className="relative">
-              <Image src="/logo.png" width={36} height={36} alt="The Touchline Dribble" className="w-9 h-9 object-contain rounded-lg group-hover:scale-110 transition-transform duration-300" />
+              <Image src="/logo.png" width={36} height={36} alt="" className="w-9 h-9 object-contain rounded-lg group-hover:scale-110 transition-transform duration-300" />
               <div className="absolute inset-0 rounded-lg bg-[#16A34A]/0 group-hover:bg-[#16A34A]/10 transition-colors duration-300" />
             </div>
-            <span className="hidden 2xl:block text-2xl font-extrabold font-headline text-[#1A1A1A] dark:text-[#EDEDED] transition-all duration-500 whitespace-nowrap">
+            <span className="max-w-28 sm:max-w-none xl:max-w-36 text-base leading-none sm:text-xl xl:text-lg font-extrabold font-headline text-[#1A1A1A] dark:text-[#EDEDED] transition-all duration-500 ">
               The Touchline Dribble
             </span>
           </Link>
 
           {/* Desktop Nav - Centered with PillNav */}
-          <div className="hidden xl:flex flex-1 justify-center px-4 2xl:px-8"
+          <div className="hidden xl:flex flex-1 justify-center px-4 2xl:px-4"
             style={{
               "--pill-base": "rgba(22, 163, 74, 0.1)",
               "--pill-bg": "transparent",
               "--pill-hover-text": "#16A34A",
               "--pill-text": "currentColor",
-              "--pill-pad-x": "12px",
+              "--pill-pad-x": "9px",
             } as React.CSSProperties}
           >
             <PillNav 
@@ -230,7 +230,7 @@ export function Header({ onChangeClub, favoriteClub }: HeaderProps) {
                 ) : (
                   <Heart className="w-4 h-4 text-[#16A34A]" />
                 )}
-                <span className="text-sm font-semibold text-[#16A34A]">
+                <span className="sr-only">
                   {favoriteClub}
                 </span>
               </div>
@@ -269,7 +269,7 @@ export function Header({ onChangeClub, favoriteClub }: HeaderProps) {
           </div>
 
           {/* Mobile: hamburger + login */}
-          <div className="flex xl:hidden items-center gap-2 relative z-10">
+          <div className="flex xl:hidden shrink-0 items-center gap-1 relative z-10">
             {favoriteClub && club?.logo && (
               <Image src={club.logo} width={20} height={20} alt={favoriteClub} className="w-5 h-5 object-contain" />
             )}

@@ -118,8 +118,24 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         const ctaSubscriptions = ctaCounts.cta_subscribe || 0;
         const ctaSupportClicks = ctaCounts.cta_support_click || 0;
 
+        // Keep reading activity separate from newsletter placement counts.
+        const countEvent = (event: string) => ({ $sum: { $cond: [{ $eq: ["$event", event] }, 1, 0] } });
+        const channels = await db.collection("growth_events").aggregate([
+            { $match: { createdAt: { $gte: thirtyDaysAgo }, "campaign.utm_source": { $in: ["instagram","x","substack"] },
+                event: { $in: ["article_read","article_end","second_read","return_read","cta_subscribe"] } } },
+            { $group: {
+                _id: { source:"$campaign.utm_source", postId: { $ifNull: ["$postId", ""] } },
+                reads:countEvent("article_read"), ends:countEvent("article_end"), seconds:countEvent("second_read"),
+                returns:countEvent("return_read"), subscriptions:countEvent("cta_subscribe")
+            } },
+            { $sort: { reads:-1 } },
+            { $lookup: { from:"posts", localField:"_id.postId", foreignField:"_id", as:"article", pipeline:[{ $project:{title:1} }] } },
+            { $project: { _id:0, source:"$_id.source", postId:"$_id.postId", reads:1,ends:1,seconds:1,returns:1,subscriptions:1,
+                title:{ $ifNull:[{ $arrayElemAt:["$article.title",0] },"Other pages"] } } },
+        ]).toArray();
+
         const newsletterByPlacement = await db.collection("growth_events").aggregate([
-            { $match: { createdAt: { $gte: thirtyDaysAgo } } },
+            { $match: { event: /^cta_/, createdAt: { $gte: thirtyDaysAgo } } },
             { $group: {
                 _id: { placement: { $ifNull: ["$placement", "article_end"] }, source: { $ifNull: ["$campaign.utm_source", "unattributed"] } },
                 subscriptions: { $sum: { $cond: [{ $eq: ["$event", "cta_subscribe"] }, 1, 0] } },
@@ -131,7 +147,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         ]).toArray();
 
         const ctaByArticle = await db.collection("growth_events").aggregate([
-            { $match: { createdAt: { $gte: thirtyDaysAgo }, postId: { $exists: true, $ne: "" } } },
+            { $match: { createdAt: { $gte: thirtyDaysAgo }, event: /^cta_/, postId: { $exists: true, $ne: "" } } },
             { $group: {
                 _id: "$postId",
                 views: { $sum: { $cond: [{ $eq: ["$event", "cta_view"] }, 1, 0] } },
@@ -143,6 +159,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         ]).toArray();
 
         const analyticsData = {
+            channels,
             kpis: {
                 totalSubscribers,
                 totalPosts,

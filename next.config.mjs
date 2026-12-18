@@ -2,6 +2,7 @@
 const nextConfig = {
 
   experimental: {
+    optimizePackageImports: ["@phosphor-icons/react"],
     serverActions: {
       bodySizeLimit: '2mb',
     },
@@ -44,7 +45,7 @@ const nextConfig = {
 
   // Security headers (migrated from vercel.json)
   async headers() {
-    const csp = "default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://www.google-analytics.com https://platform.twitter.com https://www.instagram.com https://connect.facebook.net https://www.tiktok.com https://challenges.cloudflare.com https://*.clerk.accounts.dev https://clerk.thetouchlinedribble.in https://*.clerk.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://*.clerk.accounts.dev https://*.clerk.com; font-src 'self' https://fonts.gstatic.com https://*.clerk.com; img-src 'self' data: blob: https: http:; connect-src 'self' https: wss:; frame-src 'self' https://www.youtube.com https://platform.twitter.com https://www.instagram.com https://www.tiktok.com https://www.sofascore.com https://widget.sofascore.com https://challenges.cloudflare.com https://*.clerk.accounts.dev https://*.clerk.com; worker-src 'self' blob:; media-src 'self' https:; object-src 'none'; base-uri 'self'";
+    const csp = "default-src 'self'; script-src 'self' 'unsafe-inline' " + (process.env.NODE_ENV === "development" ? "'unsafe-eval' " : "") + "https://www.googletagmanager.com https://www.google-analytics.com https://platform.twitter.com https://www.instagram.com https://connect.facebook.net https://www.tiktok.com https://challenges.cloudflare.com https://*.clerk.accounts.dev https://clerk.thetouchlinedribble.in https://*.clerk.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://*.clerk.accounts.dev https://*.clerk.com; font-src 'self' https://fonts.gstatic.com https://*.clerk.com; img-src 'self' data: blob: https: http:; connect-src 'self' https: wss:; frame-src 'self' https://www.youtube.com https://platform.twitter.com https://www.instagram.com https://www.tiktok.com https://www.sofascore.com https://widget.sofascore.com https://challenges.cloudflare.com https://*.clerk.accounts.dev https://*.clerk.com; worker-src 'self' blob:; media-src 'self' https:; object-src 'none'; base-uri 'self'";
     const securityHeaders = (frameOptions, frameAncestors) => [
       { key: 'X-Frame-Options', value: frameOptions },
       { key: 'X-Content-Type-Options', value: 'nosniff' },

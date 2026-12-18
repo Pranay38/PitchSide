@@ -15,23 +15,24 @@ interface SectionMarkerProps {
   children?: ReactNode;
 }
 
-export function SectionMarker({ minute, label }: SectionMarkerProps) {
+export function SectionMarker({ minute, label, children }: SectionMarkerProps) {
   return (
-    <div className="flex items-center gap-4 mb-10 select-none">
+    <div className="flex items-center gap-3 mb-6 select-none">
       {/* Minute badge */}
       <div className="flex items-center gap-0">
-        <span className="inline-flex items-center justify-center h-9 min-w-[3.25rem] px-3 rounded-lg bg-foreground text-background text-[11px] font-black uppercase tracking-[0.14em] font-mono tabular-nums">
+        <span className="inline-flex items-center justify-center h-7 min-w-11 px-2 rounded bg-[#c4f877] text-[#082e25] text-sm font-black uppercase tracking-[0.14em] font-mono tabular-nums">
           {minute}
         </span>
       </div>
 
       {/* Label */}
-      <span className="text-[11px] font-black uppercase tracking-[0.22em] text-muted-foreground min-w-0 sm:whitespace-nowrap">
+      <span className="font-headline text-xl sm:text-2xl font-bold text-foreground min-w-0 sm:whitespace-nowrap">
         {label}
       </span>
 
       {/* Horizontal rule */}
       <div className="flex-1 h-px bg-border" />
+      {children}
     </div>
   );
 }
