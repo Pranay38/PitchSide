@@ -1,5 +1,6 @@
 "use client";
 
+import { BriefResearch } from "./editor/BriefResearch";
 import { EditionPanel } from "./editor/EditionPanel";
 import { editionError, type Edition } from "../lib/newsroom";
 import { EditorialSettings } from "./editor/EditorialSettings";
@@ -423,6 +424,7 @@ export function PostEditor({ post, allPosts, onSave, onCancel }: PostEditorProps
                         {/* Sidebar Settings */}
                         <div className="lg:col-span-1">
                             <SidebarSettings>
+                                {post?.id.startsWith("desk-") && <BriefResearch postId={post.id} content={content} />}
                                 <CoverImageUpload
                                     imageMode={imageMode}
                                     setImageMode={setImageMode}

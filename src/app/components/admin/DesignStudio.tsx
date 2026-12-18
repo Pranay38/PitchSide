@@ -170,19 +170,42 @@ export function DesignStudio({
       URL.revokeObjectURL(url);
     };
   }, [photo]);
+  const [png, setPng] = useState("");
+  const file =
+    brief.series.replace(/[^a-z0-9]+/gi, "-").replace(/-$/, "") +
+    "-" +
+    sizes[d.format].join("x") +
+    ".png";
   useEffect(() => {
-    if (canvas.current) setError(paint(canvas.current, brief, image, focus));
-  }, [brief, image, focus]);
-  function download() {
-    const a = document.createElement("a");
-    a.download =
-      brief.series.replaceAll(" ", "-") +
-      "-" +
-      sizes[d.format].join("x") +
-      ".png";
-    a.href = canvas.current!.toDataURL("image/png");
-    a.click();
-  }
+    const el = canvas.current;
+    if (!el) return;
+    setPng("");
+    const reason = paint(el, brief, image, focus);
+    setError(reason);
+    if (reason || (photo && !image)) return;
+    let cancelled = false,
+      url = "";
+    const timer = setTimeout(() => {
+      try {
+        el.toBlob((blob) => {
+          if (cancelled) return;
+          if (!blob) {
+            setError("Could not create PNG. Try a smaller image.");
+            return;
+          }
+          url = URL.createObjectURL(blob);
+          setPng(url);
+        }, "image/png");
+      } catch {
+        setError("Could not export this photo. Try a different image.");
+      }
+    }, 100);
+    return () => {
+      clearTimeout(timer);
+      cancelled = true;
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [brief, image, focus, photo]);
   return (
     <div className={s.grid}>
       <div className={s.stack}>
@@ -293,13 +316,20 @@ export function DesignStudio({
             {broken ? "Couldn’t open that image. Try a JPEG or PNG." : error}
           </p>
         )}
-        <button
-          className={s.primary}
-          disabled={!!error || (!!photo && !image)}
-          onClick={download}
-        >
-          Download PNG
-        </button>
+        {png && !broken && !error ? (
+          <>
+            <a className={s.download} href={png} download={file}>
+              Download PNG
+            </a>
+            <a href={png} target="_blank" rel="noreferrer">
+              Open full-size PNG
+            </a>
+          </>
+        ) : (
+          <button className={s.primary} disabled>
+            Download PNG
+          </button>
+        )}
       </div>
     </div>
   );

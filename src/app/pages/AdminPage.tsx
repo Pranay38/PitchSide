@@ -838,7 +838,12 @@ export function AdminPage() {
                 </div>
 
                 {/* POSTS TAB */}
-                {visitedDesk && <div hidden={activeTab !== "newsroom"}><PrivateDesk posts={posts} /></div>}
+                {visitedDesk && <div hidden={activeTab !== "newsroom"}><PrivateDesk posts={posts} onEdit={(draft) => {
+                    setPosts(current => [draft, ...current.filter(p => p.id !== draft.id)]);
+                    setEditingPost(draft);
+                    setView("edit");
+                    window.scrollTo(0, 0);
+                }} /></div>}
                 {activeTab === "posts" && (
                     <>
                         <AdminPostsTab

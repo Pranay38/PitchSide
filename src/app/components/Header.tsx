@@ -54,8 +54,11 @@ function AuthButton({ compact = false }: { compact?: boolean }) {
 
 function AuthButtonInner({ compact = false }: { compact?: boolean }) {
   const { isSignedIn, isLoaded } = useUser();
+  // Clerk can resolve before React hydrates the server's signed-out markup.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
 
-  if (isLoaded && isSignedIn) {
+  if (mounted && isLoaded && isSignedIn) {
     return (
       <div className="flex items-center gap-2">
         {!compact && (

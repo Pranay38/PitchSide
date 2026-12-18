@@ -99,3 +99,7 @@ export function agenda(items: Brief[]) {
     )
     .sort((a, b) => a.date.localeCompare(b.date));
 }
+
+export function draftId(briefId: string) {
+  return "desk-" + briefId;
+}

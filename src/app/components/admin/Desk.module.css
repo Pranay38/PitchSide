@@ -174,3 +174,12 @@
     gap: 6px;
   }
 }
+
+.desk a.download {
+  background: #146b40;
+  color: white;
+  padding: 9px 14px;
+  border-radius: 7px;
+  font-size: 14px;
+  text-decoration: none;
+}

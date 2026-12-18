@@ -20,6 +20,9 @@ type FilterType = "This week" | "All" | "Club News" | "Transfers" | "Tactics";
 
 export function ForYouPage() {
   const { user, isLoaded } = useUser();
+  // Clerk can resolve before React hydrates the server's signed-out markup.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
   const [posts, setPosts] = useState<FeedPost[]>([]);
   const preferences = useUserPreferences();
   const [loading, setLoading] = useState(true);
@@ -127,7 +130,7 @@ export function ForYouPage() {
                 Your Feed.
               </h1>
               
-              {isLoaded && !user ? (
+              {mounted && isLoaded && !user ? (
                  <p className="mt-3 text-base leading-7 text-[#64748B] dark:text-gray-400">
                    Sign in to get a personalized feed based on your favorite clubs and reading history. Browse recent stories below.
                  </p>

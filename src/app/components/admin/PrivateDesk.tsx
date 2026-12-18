@@ -9,6 +9,7 @@ import {
   stages,
   safeLink,
   newBrief,
+  draftId,
   type Brief,
 } from "../../lib/desk";
 import { DesignStudio } from "./DesignStudio";
@@ -140,7 +141,13 @@ function Review() {
     <p>Loading activity…</p>
   );
 }
-export default function PrivateDesk({ posts }: { posts: BlogPost[] }) {
+export default function PrivateDesk({
+  posts,
+  onEdit,
+}: {
+  posts: BlogPost[];
+  onEdit: (post: BlogPost) => void;
+}) {
   const [items, setItems] = useState<Brief[]>([]),
     [b, setBrief] = useState<Brief | null>(null),
     [mode, setMode] = useState("Idea bank");
@@ -187,11 +194,13 @@ export default function PrivateDesk({ posts }: { posts: BlogPost[] }) {
     setDirty(true);
     setError("");
   }
-  async function save(remove = false) {
+  async function save(remove = false, convert = false) {
     if (!b || busy) return;
     if (
       remove &&
-      !confirm("Permanently delete this private brief and its design?")
+      !confirm(
+        "Delete this brief and its private notes? Any linked article will remain in Posts.",
+      )
     )
       return;
     if (!remove && !b.title.trim()) {
@@ -201,11 +210,14 @@ export default function PrivateDesk({ posts }: { posts: BlogPost[] }) {
     setBusy(true);
     setError("");
     try {
-      const { item } = await request(
-        "newsroom",
-        remove ? "DELETE" : "POST",
-        remove ? { id: b.id, version: b.version } : b,
-      );
+      const { item } =
+        convert && !dirty
+          ? { item: b }
+          : await request(
+              "newsroom",
+              remove ? "DELETE" : "POST",
+              remove ? { id: b.id, version: b.version } : b,
+            );
       setItems((prev) => [
         ...(remove ? [] : [item]),
         ...prev.filter((v) => v.id !== b.id),
@@ -213,12 +225,20 @@ export default function PrivateDesk({ posts }: { posts: BlogPost[] }) {
       setDirty(false);
       setBrief(remove ? null : item);
       if (remove) setMode("Idea bank");
+      if (convert) {
+        const { post } = await request("newsroom?action=draft", "POST", {
+          id: item.id,
+          version: item.version,
+        });
+        onEdit(post);
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : "Save failed. Retry.");
     } finally {
       setBusy(false);
     }
   }
+  const draft = b && posts.find((p) => p.id === draftId(b.id));
   const visible = items.filter(
     (v) =>
       (stage === "All stages" || stage === v.stage) &&
@@ -444,6 +464,13 @@ export default function PrivateDesk({ posts }: { posts: BlogPost[] }) {
               </div>
               <div className={s.actions}>
                 {error && <p role="alert">{error}</p>}
+                {mode === "Brief" && (
+                  <p className="text-sm">
+                    {draft
+                      ? "Opening the linked article preserves your edits. Notes and sources stay private."
+                      : "Start an unscheduled draft with the title, series and argument. Notes and sources stay in your private editor panel."}
+                  </p>
+                )}
                 <div className={s.row}>
                   <small aria-live="polite">
                     {busy
@@ -462,6 +489,23 @@ export default function PrivateDesk({ posts }: { posts: BlogPost[] }) {
                   >
                     Save brief
                   </button>
+                  {mode === "Brief" && (
+                    <button
+                      className={s.primary}
+                      disabled={
+                        !!draft && (!draft.isDraft || !!draft.publishAt)
+                      }
+                      onClick={() => save(false, true)}
+                    >
+                      {draft
+                        ? draft.publishAt
+                          ? "Scheduled"
+                          : !draft.isDraft
+                            ? "Published"
+                            : "Open draft"
+                        : "Create draft"}
+                    </button>
+                  )}
                 </div>
               </div>
             </fieldset>
