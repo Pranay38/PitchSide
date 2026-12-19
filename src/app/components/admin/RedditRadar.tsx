@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useDebateFeed } from "./useDebateFeed";
 import {
   subs,
   threadLink,
@@ -19,31 +20,13 @@ export function RedditRadar({
   posts: BlogPost[];
   open: (b: Brief) => void;
 }) {
-  const [rows, set] = useState<Thread[]>([]),
-    [manual, add] = useState<Thread[]>([]),
+  const { panel, rows, busy, notice, setup, paused, pause, refresh, limited } =
+    useDebateFeed();
+  const [manual, add] = useState<Thread[]>([]),
     [view, sort] = useState("Trending"),
     [query, search] = useState(""),
     [sub, select] = useState("All"),
-    [notice, status] = useState(""),
-    [busy, loading] = useState(false),
     [error, warn] = useState("");
-  async function refresh() {
-    loading(true);
-    try {
-      const res = await fetch("/api/newsroom?action=reddit", {
-        cache: "no-store",
-        headers: { "x-csrf-token": "1" },
-      });
-      if (!res.ok) throw Error();
-      const data = await res.json();
-      set(data.threads);
-      status(data.notice || "Updated just now");
-    } catch {
-      status("Feed unavailable. Check your session or use manual import.");
-    } finally {
-      loading(false);
-    }
-  }
   const all = rankThreads([...manual, ...rows], "Newest", Date.now());
   const archive = publishedPosts(posts);
   const visible = rankThreads(all, view, Date.now()).filter(
@@ -52,10 +35,15 @@ export function RedditRadar({
       t.title.toLowerCase().includes(query.toLowerCase().trim()),
   );
   return (
-    <div className={s.stack}>
+    <div ref={panel} className={s.stack}>
       <div className={s.row}>
         <h3>Reddit debate radar</h3>
-        <button disabled={busy} onClick={refresh}>
+        {!setup && (
+          <button onClick={() => pause(!paused)}>
+            {paused ? "Resume automatic checks" : "Pause automatic checks"}
+          </button>
+        )}
+        <button disabled={busy || limited} onClick={refresh}>
           {busy ? "Checking Reddit…" : "Refresh Reddit"}
         </button>
       </div>
@@ -65,6 +53,32 @@ export function RedditRadar({
         conclusions.
       </small>
       <div role="status">{notice}</div>
+      {setup ? (
+        <details>
+          <summary>How to enable free access</summary>
+          <p>
+            Ask Reddit whether this editorial use qualifies for free read-only
+            access.{" "}
+            <a
+              href="https://support.reddithelp.com/hc/en-us/articles/42728983564564-Responsible-Builder-Policy"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Read the approval requirements ↗
+            </a>
+          </p>
+          <p>
+            Once approved, configure the app ID, secret and user agent on the
+            server. Never paste credentials into a brief.
+          </p>
+        </details>
+      ) : (
+        <small>
+          {paused
+            ? "Automatic checks paused."
+            : "Checks hot and new posts on opening and every 15 minutes while this tab is active."}
+        </small>
+      )}
       <div className={s.tabs}>
         {subs.map((v) => (
           <a
@@ -154,8 +168,12 @@ export function RedditRadar({
           )}
         </select>
       </div>
-      {!visible.length && (
-        <p>No matching threads. Refresh Reddit or add a discussion.</p>
+      {!visible.length && !busy && (
+        <p>
+          {setup
+            ? "Add a discussion link from a community above."
+            : "No matching threads. Try a different filter or import a link."}
+        </p>
       )}
       {visible.map((t) => {
         const prior = items.find((b) =>
