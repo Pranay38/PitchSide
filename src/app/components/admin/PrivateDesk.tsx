@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect, useCallback } from "react";
 import type { BlogPost } from "../../data/posts";
-import { publishedPosts } from "../../lib/matchdayContent";
+import { RedditRadar } from "./RedditRadar";
 import {
   agenda,
   channels,
@@ -13,13 +13,10 @@ import {
   type Brief,
 } from "../../lib/desk";
 import { SocialMetrics } from "./SocialMetrics";
-import { groupHeadlines } from "../../lib/socialMetrics";
-import { allClubNames } from "../../data/clubs";
 import { DesignStudio } from "./DesignStudio";
 import { ChannelReport, type ChannelRow } from "./ChannelReport";
 import s from "./Desk.module.css";
 
-type News = { title: string; link: string; source: string; pubDate: string };
 async function request(path: string, method = "GET", body?: unknown) {
   const res = await fetch("/api/" + path, {
     method,
@@ -33,162 +30,6 @@ async function request(path: string, method = "GET", body?: unknown) {
       result.error || "Request failed. Check your session and retry.",
     );
   return result;
-}
-function Radar({
-  posts,
-  open,
-}: {
-  posts: BlogPost[];
-  open: (b: Brief) => void;
-}) {
-  const [news, setNews] = useState<News[]>([]),
-    [status, setStatus] = useState(""),
-    [query, setQuery] = useState("");
-  async function refresh() {
-    setStatus("Checking feeds…");
-    try {
-      const { news } = await request("news");
-      setNews(news.filter((n: News) => safeLink(n.link)));
-      setStatus(news.length ? "" : "No headlines available. Try again later.");
-    } catch {
-      setStatus("Feeds unavailable. You can still use the archive.");
-    }
-  }
-  useEffect(() => {
-    void refresh();
-  }, []);
-  const match = (t: string) =>
-    t.toLowerCase().includes(query.trim().toLowerCase());
-  const groups = groupHeadlines(
-    news.filter((n) => match(n.title)),
-    allClubNames,
-  ).slice(0, 6);
-  const archive = publishedPosts(posts);
-  const old = archive.filter(
-    (p) =>
-      match(p.title + " " + (p.tags || []).join(" ")) &&
-      Date.parse(p.updatedAt || p.publishAt || p.date) <
-        Date.now() - 90 * 86400000,
-  );
-  return (
-    <>
-      <div className={s.row}>
-        <input
-          aria-label="Filter headlines and archive"
-          placeholder="Search by club, player or subject"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-        />
-        <button onClick={refresh}>Refresh feeds</button>
-      </div>
-      {groups.length > 0 && (
-        <section>
-          <h3>What the papers are covering</h3>
-          <small>
-            Ranked by distinct outlets in this feed, then headline count.
-            Compare coverage before choosing an angle.
-          </small>
-          {groups.map((g) => {
-            const related = archive.filter((p) =>
-              [p.title, p.club, ...(p.tags || [])]
-                .join(" ")
-                .toLowerCase()
-                .includes(g.name.toLowerCase()),
-            );
-            return (
-              <details className="border-b border-border py-3" key={g.name}>
-                <summary className="cursor-pointer">
-                  <b>{g.name}</b> · {g.sources} outlets · {g.items.length}{" "}
-                  headlines · {related.length} in our archive
-                </summary>
-                <div className={s.line}>
-                  {g.items.slice(0, 5).map((n) => (
-                    <a
-                      target="_blank"
-                      rel="noreferrer"
-                      key={n.link}
-                      href={n.link}
-                    >
-                      {n.source} · {n.title}
-                    </a>
-                  ))}
-                  {related.length > 0 && (
-                    <span>Last covered in {related[0].title}</span>
-                  )}
-                  <button
-                    onClick={() =>
-                      open({
-                        ...newBrief(
-                          g.name + " — " + g.items[0].title.slice(0, 165),
-                          g.items
-                            .slice(0, 5)
-                            .map((n) => n.link)
-                            .join("\n"),
-                          related[0]?.id,
-                        ),
-                        stage: "Research",
-                      })
-                    }
-                  >
-                    Collect sources in a brief
-                  </button>
-                </div>
-              </details>
-            );
-          })}
-        </section>
-      )}
-      <div className={s.grid}>
-        <div>
-          <h3>Football headlines</h3>
-          <small>Open the source to check the story before writing.</small>
-          <p>{status}</p>
-          {news
-            .filter((n) => match(n.title))
-            .slice(0, 16)
-            .map((n) => (
-              <div key={n.link} className={s.line}>
-                <small>
-                  {n.source} · {new Date(n.pubDate).toLocaleDateString("en-GB")}
-                </small>
-                <a target="_blank" rel="noreferrer" href={n.link}>
-                  {n.title} ↗
-                </a>
-                <button
-                  onClick={() => open(newBrief(n.title.slice(0, 240), n.link))}
-                >
-                  Start with this source
-                </button>
-              </div>
-            ))}
-        </div>
-        <div>
-          <h3>Worth revisiting</h3>
-          <small>Published pieces untouched for 90 days. What changed?</small>
-          {!old.length && <p>No matching articles.</p>}
-          {old.slice(0, 16).map((p) => (
-            <div className={s.line} key={p.id}>
-              <small>
-                {new Date(p.updatedAt || p.date).toLocaleDateString("en-GB")} ·{" "}
-                {p.club}
-              </small>
-              <strong>{p.title}</strong>
-              <button
-                onClick={() =>
-                  open({
-                    ...newBrief(p.title.slice(0, 240), "", p.id),
-                    series: "The Receipts",
-                  })
-                }
-              >
-                Plan follow-up
-              </button>
-            </div>
-          ))}
-        </div>
-      </div>
-    </>
-  );
 }
 function Review() {
   const [rows, setRows] = useState<ChannelRow[] | null>(null),
@@ -575,7 +416,7 @@ export default function PrivateDesk({
               </div>
             </fieldset>
           ) : mode === "Topic radar" ? (
-            <Radar posts={posts} open={open} />
+            <RedditRadar items={items} posts={posts} open={open} />
           ) : mode === "Performance" ? (
             <>
               <SocialMetrics />
@@ -626,7 +467,7 @@ export default function PrivateDesk({
                 <p>
                   {items.length
                     ? "No matching briefs."
-                    : "Save a match observation, or pick a headline from Topic radar to start researching."}
+                    : "Save a match observation, or pick a Reddit debate from Topic radar to start researching."}
                 </p>
               )}
               {visible.map((v) => (

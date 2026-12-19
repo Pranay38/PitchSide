@@ -2,6 +2,8 @@ import { z } from "zod";
 export const metricSchema = z.object({
   id: z.uuid(),
   channel: z.enum(["Instagram", "X"]),
+  format: z.string().trim().max(60).optional(),
+  hook: z.string().trim().max(120).optional(),
   topic: z.string().trim().min(1).max(100),
   date: z.iso.date(),
   label: z.string().trim().min(1).max(180),

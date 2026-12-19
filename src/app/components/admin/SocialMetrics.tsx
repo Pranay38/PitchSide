@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { InstaReport } from "./InstaReport";
 import { totals, type Metric } from "../../lib/socialMetrics";
 import s from "./Desk.module.css";
 const blank = (): Metric => ({
@@ -109,6 +110,36 @@ export function SocialMetrics() {
                 onChange={(e) => setEntry({ ...entry, topic: e.target.value })}
               />
             </label>
+            {entry.channel === "Instagram" && (
+              <>
+                <label>
+                  Format
+                  <select
+                    value={entry.format || ""}
+                    onChange={(e) =>
+                      setEntry({ ...entry, format: e.target.value })
+                    }
+                  >
+                    <option value="">Unlabelled</option>
+                    <option>Reel</option>
+                    <option>Story</option>
+                    <option>Feed post</option>
+                    <option>Live</option>
+                  </select>
+                </label>
+                <label>
+                  Opening hook
+                  <input
+                    maxLength={120}
+                    placeholder="e.g. Blind pick"
+                    value={entry.hook || ""}
+                    onChange={(e) =>
+                      setEntry({ ...entry, hook: e.target.value })
+                    }
+                  />
+                </label>
+              </>
+            )}
             {(["follows", "views", "shares", "saves"] as const).map((k) => (
               <label key={k}>
                 {k === "follows"
@@ -137,6 +168,7 @@ export function SocialMetrics() {
           </div>
         </form>
       )}
+      <InstaReport rows={visible} />
       {rows.length > 0 && (
         <>
           <select

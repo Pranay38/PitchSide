@@ -117,6 +117,8 @@ export function Footer({ hideNewsletter = false }: { hideNewsletter?: boolean })
               <li><Link to="/archive" className="text-sm text-muted-foreground hover:text-primary transition-colors duration-200">Archive</Link></li>
               <li><Link to="/stories" className="text-sm text-muted-foreground hover:text-primary transition-colors duration-200">Stories</Link></li>
               <li><Link to="/collections" className="text-sm text-muted-foreground hover:text-primary transition-colors duration-200">Reading Lists</Link></li>
+              <li><Link to="/daily" className="text-sm text-muted-foreground hover:text-primary">Daily challenge</Link></li>
+              <li><Link to="/rabbit-holes" className="text-sm text-muted-foreground hover:text-primary">Rabbit holes</Link></li>
               <li><Link to="/receipts" className="text-sm text-muted-foreground hover:text-primary transition-colors duration-200">The Receipts</Link></li>
               <li><Link to="/about" className="text-sm text-muted-foreground hover:text-primary transition-colors duration-200">About</Link></li>
               <li><a href="mailto:thetouchlinedribble@gmail.com" className="text-sm text-muted-foreground hover:text-primary transition-colors duration-200">Contact</a></li>
