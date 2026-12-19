@@ -32,9 +32,10 @@ export function Providers({ children }: { children: React.ReactNode }) {
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
           <UserPreferencesProvider>
           <QueryClientProvider client={queryClient}>
-            {/* Keep the content root ahead of client-only search-param boundaries.
-                Streaming their fallbacks first can advance the hydration cursor. */}
-            <div className="pb-16 sm:pb-0">{children}</div>
+            {/* Keep the skip target in the stable shell while route chunks stream. */}
+            <div id="main-content" tabIndex={-1} className="outline-none pb-16 sm:pb-0">
+              <Suspense fallback={null}>{children}</Suspense>
+            </div>
             <Suspense fallback={null}>
               <GrowthAttribution />
             </Suspense>
