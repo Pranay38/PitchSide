@@ -13,6 +13,10 @@ export default async function newsroom(
   if (!["GET", "POST", "DELETE"].includes(req.method || ""))
     return res.status(405).json({ error: "Method not allowed" });
   try {
+    if (req.method === "GET" && req.query?.action === "reddit") {
+      const { redditFeed } = await import("../lib/reddit");
+      return res.status(200).json(await redditFeed());
+    }
     const { db } = await connectToDatabase();
     if (req.query?.action === "metrics") {
       const metrics = db.collection<Metric & { _id: string }>(

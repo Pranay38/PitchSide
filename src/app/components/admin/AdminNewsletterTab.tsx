@@ -15,7 +15,9 @@ function getAuthHeaders(): HeadersInit {
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
-export function AdminNewsletterTab() {
+import {Whistle} from "./Whistle";
+import type {BlogPost} from "../../data/posts";
+export function AdminNewsletterTab({posts}:{posts:BlogPost[]}) {
   const [subscribers, setSubscribers] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [subject, setSubject] = useState("");
@@ -151,6 +153,10 @@ export function AdminNewsletterTab() {
         </div>
       </div>
 
+      <Whistle posts={posts} apply={(title,html)=>{
+        if ((subject || content!=="<p>Welcome to this week's digest!</p>")&&!confirm("Replace your current subject and email body?")) return;
+        setSubject(title);setContent(html);toast.success("Issue ready for review. Nothing sent.");
+      }}/>
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 space-y-4">
           <div className="bg-white dark:bg-[#0F172A] rounded-xl border border-gray-200 dark:border-gray-800 p-6 shadow-sm">

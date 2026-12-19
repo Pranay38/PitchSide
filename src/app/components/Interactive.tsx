@@ -1,5 +1,8 @@
 "use client";
 import { useState, useRef, useEffect } from "react";
+import { CopyResult } from "./CopyResult";
+export { CopyResult } from "./CopyResult";
+import { Daily, Blind } from "./Challenges";
 import Link from "next/link";
 import { scorers, scoringSource, timelines, quizzes } from "../data/europe";
 const field =
@@ -12,6 +15,9 @@ const paths = {
   timelines: "Timelines",
   compare: "Player comparisons",
   quizzes: "Quizzes",
+  daily: "Daily challenge",
+  blind: "Blind pick",
+  "rabbit-holes": "Rabbit holes",
 };
 function Source({ url }: { url: string }) {
   return (
@@ -21,30 +27,6 @@ function Source({ url }: { url: string }) {
         UEFA ↗
       </a>
     </p>
-  );
-}
-export function CopyResult({ text, path }: { text: string; path: string }) {
-  const [message, set] = useState("");
-  const share = text + " " + "https://www.thetouchlinedribble.in" + path;
-  return (
-    <div className="my-4">
-      <button
-        className="font-bold underline underline-offset-4"
-        onClick={async () => {
-          try {
-            await navigator.clipboard.writeText(share);
-            set("Copied");
-          } catch {
-            set(share);
-          }
-        }}
-      >
-        Copy to share
-      </button>
-      <span className="ml-3 break-all text-sm" role="status">
-        {message}
-      </span>
-    </div>
   );
 }
 function Timeline() {
@@ -345,7 +327,11 @@ export default function Interactive({ page }: { page: keyof typeof paths }) {
           </Link>
         ))}
       </nav>
-      {page === "compare" ? (
+      {page === "daily" ? (
+        <Daily />
+      ) : page === "blind" ? (
+        <Blind />
+      ) : page === "compare" ? (
         <Compare />
       ) : page === "timelines" ? (
         <Timeline />

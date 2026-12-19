@@ -965,7 +965,7 @@ export function AdminPage() {
 
                 {/* NEWSLETTER TAB */}
                 {activeTab === "newsletter" && (
-                    <AdminNewsletterTab />
+                    <AdminNewsletterTab posts={posts} />
                 )}
 
                 {/* ANALYTICS TAB */}
