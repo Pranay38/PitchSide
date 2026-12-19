@@ -52,12 +52,17 @@ export type Thread = {
 };
 export function redditRows(list: unknown): Thread[] {
   if (!Array.isArray(list)) return [];
-  return list.flatMap(({ data: d } = {}) => {
+  return list.flatMap((child) => {
+    const d = child?.data;
     if (
       !d ||
       d.stickied ||
       d.over_18 ||
       d.removed_by_category ||
+      d.is_robot_indexable === false ||
+      d.title === "[removed]" ||
+      d.title === "[deleted]" ||
+      typeof d.permalink !== "string" ||
       typeof d.title !== "string" ||
       !Number.isFinite(d.created_utc)
     )

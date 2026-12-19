@@ -4,7 +4,11 @@
 
 In Newsroom → Topic radar open one of the 11 subreddit links. Copy the full discussion permalink containing /r/community/comments/id/ and give the question your own working title. Short share redirects need to be opened in Reddit first. Import multiple links to compare communities. Two shared keywords suggest a possible overlap. Check each suggestion before saving a brief. Unsaved imports last until the panel closes. Saved briefs keep links and research prompts. Verify claims independently.
 
-Refresh Reddit calls the authenticated newsroom endpoint on demand. Only enable it after [Reddit approves your use](https://support.reddithelp.com/hc/en-us/articles/42728983564564-Responsible-Builder-Policy). Use server environment variables REDDIT_ACCESS_TOKEN for an approved OAuth bearer with read access and REDDIT_USER_AGENT for your registered client identifier. Replace expired tokens. The app does not obtain credentials, schedule polling, collect usernames or copy replies. If access is missing or limited use manual import. Vote balance is a lead, not a measurement of sentiment. Early discussions are under a day old with 1–29 comments.
+Topic radar checks the combined hot and new listings on opening, then every 15 minutes while visible. There is no paid data service, scheduled worker or AI model. It does not run with the newsroom closed. Manual refresh and pause are also available. An upstream limit pauses requests for the cooldown period.
+
+Only enable after [Reddit approves the intended use](https://support.reddithelp.com/hc/en-us/articles/42728983564564-Responsible-Builder-Policy) and confirms free eligibility. Disclose the publication and any commercial plans. Decline any paid offer. Configure the approved application-only OAuth client as server environment variables REDDIT_CLIENT_ID and REDDIT_CLIENT_SECRET, plus REDDIT_USER_AGENT in Reddit’s required format (web:app-id:version (by /u/account)). Redeploy after configuration. REDDIT_ACCESS_TOKEN is still supported for an approved short-lived read token if no client pair is present. Never use NEXT_PUBLIC_ for these settings.
+
+The private endpoint reads public post titles, links, timestamps and engagement metadata. No comment text or usernames are requested for display. Listings stay in memory and are replaced on refresh. Check the source before saving a brief and use your own headline. Remove content and links from saved briefs if a source is deleted. Do not infer reader sentiment from the vote ratio.
 
 ## Readers
 
