@@ -17,8 +17,7 @@ import { NextRequest, NextResponse } from "next/server";
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { IncomingMessage, ServerResponse } from "http";
 
-import { Ratelimit } from "@upstash/ratelimit";
-import { Redis } from "@upstash/redis";
+import { limitRequest } from "../../../server/lib/upstashLimiter";
 
 // Import existing handlers
 // NOTE: Directory renamed from api/ to _api/ to prevent Vercel from
@@ -34,23 +33,6 @@ import standingsHandler from "../../../_api/standings";
 import storiesHandler from "../../../_api/stories";
 import newsroomHandler from "../../../server/endpoints/newsroom";
 import sysHandler from "../../../_api/sys";
-
-
-// Global Upstash Rate Limiter
-let globalRatelimit: Ratelimit | null = null;
-function getGlobalRatelimit() {
-  if (globalRatelimit) return globalRatelimit;
-  const url = process.env.UPSTASH_REDIS_REST_URL;
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN;
-  if (!url || !token) return null;
-  globalRatelimit = new Ratelimit({
-    redis: new Redis({ url, token }),
-    limiter: Ratelimit.slidingWindow(30, "60 s"),
-    analytics: true,
-    prefix: "pitchside:global:ratelimit",
-  });
-  return globalRatelimit;
-}
 
 // Map of direct API routes to their handlers
 const DIRECT_HANDLERS: Record<string, (req: any, res: any) => Promise<any>> = {
@@ -196,30 +178,22 @@ async function handleRequest(
     });
   }
 
-  // Apply Global Upstash Rate Limiting
-  const limiter = getGlobalRatelimit();
-  if (limiter) {
-    const ip = request.headers.get("x-forwarded-for")?.split(",")[0] || request.headers.get("x-real-ip") || "unknown";
-    try {
-      const { success, limit, remaining, reset } = await limiter.limit(ip);
-      if (!success) {
-        return new NextResponse(
-          JSON.stringify({ error: "Too many requests", retryAfter: Math.ceil((reset - Date.now()) / 1000) }),
-          {
-            status: 429,
-            headers: {
-              "Content-Type": "application/json",
-              "X-RateLimit-Limit": limit.toString(),
-              "X-RateLimit-Remaining": remaining.toString(),
-              "X-RateLimit-Reset": reset.toString(),
-            },
-          }
-        );
+  // Global per-IP rate limiting (30 per 60 s). Fails open at once if Upstash is unavailable.
+  const ip = request.headers.get("x-forwarded-for")?.split(",")[0] || request.headers.get("x-real-ip") || "unknown";
+  const rate = await limitRequest("pitchside:global:ratelimit", 30, "60 s", ip);
+  if (rate && !rate.success) {
+    return new NextResponse(
+      JSON.stringify({ error: "Too many requests", retryAfter: Math.ceil((rate.reset - Date.now()) / 1000) }),
+      {
+        status: 429,
+        headers: {
+          "Content-Type": "application/json",
+          "X-RateLimit-Limit": rate.limit.toString(),
+          "X-RateLimit-Remaining": rate.remaining.toString(),
+          "X-RateLimit-Reset": rate.reset.toString(),
+        },
       }
-    } catch (err) {
-      console.error("[Global RateLimit] Upstash error:", err);
-      // Fail-open
-    }
+    );
   }
 
   // Direct handler (posts, comments, likes, etc.)
