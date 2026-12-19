@@ -4,6 +4,8 @@ import handler from "../server/endpoints/newsroom";
 const mocks = vi.hoisted(() => ({
   getToken: vi.fn(),
   collection: vi.fn(),
+  findOne: vi.fn(),
+  updateOne: vi.fn(),
   insertOne: vi.fn(),
   replaceOne: vi.fn(),
   deleteOne: vi.fn(),
@@ -16,13 +18,17 @@ async function run(
   method: string,
   body?: unknown,
   headers: Record<string, string> = { "x-csrf-token": "1" },
+  query: Record<string, string> = {},
 ) {
   const res = {
     setHeader: vi.fn(),
     status: vi.fn().mockReturnThis(),
     json: vi.fn(),
   };
-  await handler({ method, body, headers, cookies: {} } as any, res as any);
+  await handler(
+    { method, body, headers, query, cookies: {} } as any,
+    res as any,
+  );
   return res;
 }
 beforeEach(() => {
@@ -92,5 +98,55 @@ describe("private editorial desk", () => {
     expect(
       agenda([b, { ...b, stage: "Archived" }]).map((v) => v.channel),
     ).toEqual(["X", "Instagram"]);
+  });
+});
+describe("brief to draft", () => {
+  const brief = {
+    ...newBrief("The spare full-back", "https://example.org", "original"),
+    angle: "A & B\n\n<script>test</script>",
+    version: 1,
+    notes: "private detail",
+  };
+  const convert = () =>
+    run(
+      "POST",
+      { id: brief.id, version: 1, isDraft: false, publishAt: "2027-01-01" },
+      undefined,
+      { action: "draft" },
+    );
+  it("uses the saved brief and inserts a private draft only once", async () => {
+    let post: any;
+    mocks.findOne.mockImplementation(async (filter) =>
+      filter._id === brief.id ? brief : post,
+    );
+    mocks.updateOne.mockImplementation(async (filter, update, opts) => {
+      expect(opts).toEqual({ upsert: true });
+      expect(Object.keys(update)).toEqual(["$setOnInsert"]);
+      expect(filter._id).toBe("desk-" + brief.id);
+      post ??= update.$setOnInsert;
+    });
+    const result = await convert();
+    expect(result.status).toHaveBeenCalledWith(200);
+    expect(post).toMatchObject({
+      title: brief.title,
+      seriesName: brief.series,
+      isDraft: true,
+      content: "<p>A &amp; B</p><p>&lt;script&gt;test&lt;/script&gt;</p>",
+    });
+    expect(post.publishAt).toBeUndefined();
+    expect(JSON.stringify(post)).not.toMatch(/private detail|example.org/);
+    post.content = "Edited";
+    expect((await convert()).json).toHaveBeenCalledWith({
+      post: expect.objectContaining({ content: "Edited" }),
+    });
+    post.isDraft = false;
+    expect((await convert()).status).toHaveBeenCalledWith(409);
+  });
+  it("rejects stale and signed-out requests before creating a post", async () => {
+    mocks.findOne.mockResolvedValue(null);
+    expect((await convert()).status).toHaveBeenCalledWith(409);
+    mocks.getToken.mockResolvedValue(null);
+    expect((await convert()).status).toHaveBeenCalledWith(403);
+    expect(mocks.updateOne).not.toHaveBeenCalled();
   });
 });

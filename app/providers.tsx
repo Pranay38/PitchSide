@@ -32,13 +32,14 @@ export function Providers({ children }: { children: React.ReactNode }) {
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
           <UserPreferencesProvider>
           <QueryClientProvider client={queryClient}>
+            {/* Keep the skip target in the stable shell while route chunks stream. */}
+            <div id="main-content" tabIndex={-1} className="outline-none pb-16 sm:pb-0">
+              <Suspense fallback={null}>{children}</Suspense>
+            </div>
             <Suspense fallback={null}>
               <GrowthAttribution />
             </Suspense>
-            <Suspense fallback={null}>
-              <OfflineIndicator />
-            </Suspense>
-            <div className="pb-16 sm:pb-0">{children}</div>
+            <OfflineIndicator />
             <Suspense fallback={null}>
               <MobileBottomNav />
             </Suspense>

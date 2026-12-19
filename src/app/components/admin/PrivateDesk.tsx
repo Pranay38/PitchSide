@@ -9,8 +9,12 @@ import {
   stages,
   safeLink,
   newBrief,
+  draftId,
   type Brief,
 } from "../../lib/desk";
+import { SocialMetrics } from "./SocialMetrics";
+import { groupHeadlines } from "../../lib/socialMetrics";
+import { allClubNames } from "../../data/clubs";
 import { DesignStudio } from "./DesignStudio";
 import { ChannelReport, type ChannelRow } from "./ChannelReport";
 import s from "./Desk.module.css";
@@ -55,7 +59,12 @@ function Radar({
   }, []);
   const match = (t: string) =>
     t.toLowerCase().includes(query.trim().toLowerCase());
-  const old = publishedPosts(posts).filter(
+  const groups = groupHeadlines(
+    news.filter((n) => match(n.title)),
+    allClubNames,
+  ).slice(0, 6);
+  const archive = publishedPosts(posts);
+  const old = archive.filter(
     (p) =>
       match(p.title + " " + (p.tags || []).join(" ")) &&
       Date.parse(p.updatedAt || p.publishAt || p.date) <
@@ -72,6 +81,63 @@ function Radar({
         />
         <button onClick={refresh}>Refresh feeds</button>
       </div>
+      {groups.length > 0 && (
+        <section>
+          <h3>What the papers are covering</h3>
+          <small>
+            Ranked by distinct outlets in this feed, then headline count.
+            Compare coverage before choosing an angle.
+          </small>
+          {groups.map((g) => {
+            const related = archive.filter((p) =>
+              [p.title, p.club, ...(p.tags || [])]
+                .join(" ")
+                .toLowerCase()
+                .includes(g.name.toLowerCase()),
+            );
+            return (
+              <details className="border-b border-border py-3" key={g.name}>
+                <summary className="cursor-pointer">
+                  <b>{g.name}</b> · {g.sources} outlets · {g.items.length}{" "}
+                  headlines · {related.length} in our archive
+                </summary>
+                <div className={s.line}>
+                  {g.items.slice(0, 5).map((n) => (
+                    <a
+                      target="_blank"
+                      rel="noreferrer"
+                      key={n.link}
+                      href={n.link}
+                    >
+                      {n.source} · {n.title}
+                    </a>
+                  ))}
+                  {related.length > 0 && (
+                    <span>Last covered in {related[0].title}</span>
+                  )}
+                  <button
+                    onClick={() =>
+                      open({
+                        ...newBrief(
+                          g.name + " — " + g.items[0].title.slice(0, 165),
+                          g.items
+                            .slice(0, 5)
+                            .map((n) => n.link)
+                            .join("\n"),
+                          related[0]?.id,
+                        ),
+                        stage: "Research",
+                      })
+                    }
+                  >
+                    Collect sources in a brief
+                  </button>
+                </div>
+              </details>
+            );
+          })}
+        </section>
+      )}
       <div className={s.grid}>
         <div>
           <h3>Football headlines</h3>
@@ -140,7 +206,13 @@ function Review() {
     <p>Loading activity…</p>
   );
 }
-export default function PrivateDesk({ posts }: { posts: BlogPost[] }) {
+export default function PrivateDesk({
+  posts,
+  onEdit,
+}: {
+  posts: BlogPost[];
+  onEdit: (post: BlogPost) => void;
+}) {
   const [items, setItems] = useState<Brief[]>([]),
     [b, setBrief] = useState<Brief | null>(null),
     [mode, setMode] = useState("Idea bank");
@@ -187,11 +259,13 @@ export default function PrivateDesk({ posts }: { posts: BlogPost[] }) {
     setDirty(true);
     setError("");
   }
-  async function save(remove = false) {
+  async function save(remove = false, convert = false) {
     if (!b || busy) return;
     if (
       remove &&
-      !confirm("Permanently delete this private brief and its design?")
+      !confirm(
+        "Delete this brief and its private notes? Any linked article will remain in Posts.",
+      )
     )
       return;
     if (!remove && !b.title.trim()) {
@@ -201,11 +275,14 @@ export default function PrivateDesk({ posts }: { posts: BlogPost[] }) {
     setBusy(true);
     setError("");
     try {
-      const { item } = await request(
-        "newsroom",
-        remove ? "DELETE" : "POST",
-        remove ? { id: b.id, version: b.version } : b,
-      );
+      const { item } =
+        convert && !dirty
+          ? { item: b }
+          : await request(
+              "newsroom",
+              remove ? "DELETE" : "POST",
+              remove ? { id: b.id, version: b.version } : b,
+            );
       setItems((prev) => [
         ...(remove ? [] : [item]),
         ...prev.filter((v) => v.id !== b.id),
@@ -213,12 +290,20 @@ export default function PrivateDesk({ posts }: { posts: BlogPost[] }) {
       setDirty(false);
       setBrief(remove ? null : item);
       if (remove) setMode("Idea bank");
+      if (convert) {
+        const { post } = await request("newsroom?action=draft", "POST", {
+          id: item.id,
+          version: item.version,
+        });
+        onEdit(post);
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : "Save failed. Retry.");
     } finally {
       setBusy(false);
     }
   }
+  const draft = b && posts.find((p) => p.id === draftId(b.id));
   const visible = items.filter(
     (v) =>
       (stage === "All stages" || stage === v.stage) &&
@@ -444,6 +529,13 @@ export default function PrivateDesk({ posts }: { posts: BlogPost[] }) {
               </div>
               <div className={s.actions}>
                 {error && <p role="alert">{error}</p>}
+                {mode === "Brief" && (
+                  <p className="text-sm">
+                    {draft
+                      ? "Opening the linked article preserves your edits. Notes and sources stay private."
+                      : "Start an unscheduled draft with the title, series and argument. Notes and sources stay in your private editor panel."}
+                  </p>
+                )}
                 <div className={s.row}>
                   <small aria-live="polite">
                     {busy
@@ -462,13 +554,33 @@ export default function PrivateDesk({ posts }: { posts: BlogPost[] }) {
                   >
                     Save brief
                   </button>
+                  {mode === "Brief" && (
+                    <button
+                      className={s.primary}
+                      disabled={
+                        !!draft && (!draft.isDraft || !!draft.publishAt)
+                      }
+                      onClick={() => save(false, true)}
+                    >
+                      {draft
+                        ? draft.publishAt
+                          ? "Scheduled"
+                          : !draft.isDraft
+                            ? "Published"
+                            : "Open draft"
+                        : "Create draft"}
+                    </button>
+                  )}
                 </div>
               </div>
             </fieldset>
           ) : mode === "Topic radar" ? (
             <Radar posts={posts} open={open} />
           ) : mode === "Performance" ? (
-            <Review />
+            <>
+              <SocialMetrics />
+              <Review />
+            </>
           ) : mode === "Calendar" ? (
             <>
               <h3>Editorial calendar</h3>

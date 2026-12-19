@@ -229,11 +229,7 @@ export default function RootLayout({
           }}
         >
           <CSPostHogProvider>
-            <Providers>
-              <div id="main-content" tabIndex={-1} className="outline-none" />
-              {children}
-
-            </Providers>
+            <Providers>{children}</Providers>
           </CSPostHogProvider>
         </ClerkProvider>
 

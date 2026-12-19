@@ -298,6 +298,8 @@ export function AdminPage() {
         if (editingPost) {
             try {
                 const updated = await updatePostAsync(editingPost.id, postData);
+                // Direct newsroom drafts can predate the cached post summaries.
+                if (!updated.some(item=>item.id===editingPost.id)) updated.unshift({...editingPost,...postData});
                 setPosts(updated);
                 void queryClient.invalidateQueries({ queryKey: ["posts"] });
 
@@ -838,7 +840,12 @@ export function AdminPage() {
                 </div>
 
                 {/* POSTS TAB */}
-                {visitedDesk && <div hidden={activeTab !== "newsroom"}><PrivateDesk posts={posts} /></div>}
+                {visitedDesk && <div hidden={activeTab !== "newsroom"}><PrivateDesk posts={posts} onEdit={(draft) => {
+                    setPosts(current => [draft, ...current.filter(p => p.id !== draft.id)]);
+                    setEditingPost(draft);
+                    setView("edit");
+                    window.scrollTo(0, 0);
+                }} /></div>}
                 {activeTab === "posts" && (
                     <>
                         <AdminPostsTab

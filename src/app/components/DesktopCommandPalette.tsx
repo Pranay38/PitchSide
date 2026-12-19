@@ -51,7 +51,7 @@ export function DesktopCommandPalette() {
   const navigate = useNavigate();
   const location = useLocation();
   const [open, setOpen] = useState(false);
-  const [entries, setEntries] = useState(() => buildArchiveEntries(getPublishedPosts(), getAllStories()));
+  const [entries, setEntries] = useState<ReturnType<typeof buildArchiveEntries>>([]);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -69,6 +69,7 @@ export function DesktopCommandPalette() {
   useEffect(() => {
     if (!open) return;
 
+    setEntries(buildArchiveEntries(getPublishedPosts(), getAllStories()));
     let mounted = true;
     Promise.all([getPublishedPostsAsync(), getAllStoriesAsync(), getSiteSettingsAsync()])
       .then(([posts, stories, settings]) => {
